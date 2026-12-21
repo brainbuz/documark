@@ -574,7 +574,7 @@ Authors should be aware that underline is strongly associated with hyperlinks in
 
 #### Export and round-trip behaviour
 
-When a Documark document is rendered back to plain Markdown or another format that does not support those inline HTML elements natively, `@<>` directives SHOULD be stripped — the enclosed text is preserved, the element wrapper is discarded. Implementations MAY offer an option to emit the directives as raw inline HTML instead, but this reference implementation does not provide that option.
+When a Documark document is rendered back to plain Markdown or another format that does not support those inline HTML elements natively, `@<>` directives SHOULD be stripped — the enclosed text is preserved, the element wrapper is discarded. Implementations MAY offer an option to emit the directives as raw inline HTML instead, the reference implementation does not provide that option.
 
 ### 8.5 Escaping Tag-Like Content
 
@@ -620,14 +620,14 @@ Conforming implementations MUST register the following features at startup:
 | `html` | HTML include type, `html` output target |
 | `text` | Plain text include type, `text` output target |
 | `pdf` | `pdf` output target |
-| `epub` | `epub` output target (may be a stub) |
+| `epub` | `epub` output target |
 | `toc` | The `@(toc)` directive |
 | `index` | The `@(index)` directive |
 | `include` | The `@( include )` directive |
 | `if` | The `@( if ... begin )` / `@( else )` / `@( end )` conditional block directive |
 | `container` | No directive of its own; gates `requires: [container]` for documents or layouts that rely on packed `.dmc`/`.dms` container files (section 11) |
 
-Authors MAY name any of these in `requires:` but typically omit them by convention, since they are present in every conforming implementation. An alternative implementation targeting constrained environments MAY load handlers lazily based on the declared `requires:` list, in which case exhaustive declaration becomes useful.
+Document authors MAY name any of these in `requires:` but typically omit them by convention, since they are present in every conforming implementation. An alternative implementation targeting constrained environments MAY load handlers lazily based on the declared `requires:` list, in which case exhaustive declaration becomes useful.
 
 ### 9.3 The `requires:` Key
 
@@ -735,7 +735,7 @@ Per section 3.2, this `assets` block MUST be the last section in the file; nothi
 
 ### 11.2 Path Validation (Security Boundary)
 
-Every path referenced inside the archive — on both pack (encoding) and unpack (decoding) — MUST pass the same validation, which is the security boundary against path traversal and absolute-path writes: relative (no leading `/`), `/`-separated with no backslashes, no `.` or `..` path segments and no empty segments (so `a//b` and `a/` are both rejected), and no NUL bytes. Because this validation runs on both the encode and decode paths, a hostile or malformed archive — one with a `../../etc/passwd`-style entry, for instance — cannot be produced by `pack` in the first place, and if such an archive were somehow constructed by hand, `unpack` refuses it rather than writing outside the destination directory.
+Extracting an archive must not write anything outside of the unpack destination, and may not contain any links, symbolic or hard. All references to files must be relative to the extraction root and within the extraction destination.
 
 ### 11.3 Asset Discovery When Packing
 

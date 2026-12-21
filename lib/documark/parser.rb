@@ -55,13 +55,23 @@ module Documark
     end
 
     def parse_data_section(content)
-      return nil if content.nil? || content.strip.empty?
-      data = Psych.safe_load(content, aliases: false)
-      return data unless data.is_a?(Hash)
+      return nil if content.nil?
+
+      data = parse_yaml_mapping(content, 'Data block')
 
       # lang is an alias of language
       data['language'] ||= data['lang'] if data.key?('lang')
       data
+    end
+
+    def parse_yaml_mapping(content, section_name)
+      data = Psych.safe_load(content, aliases: false)
+      raise StandardError, "#{section_name} must be a mapping" unless data.is_a?(Hash)
+
+      data
+    rescue Psych::Exception => e
+      detail = e.message.lines.first.to_s.strip
+      raise StandardError, "Invalid YAML in #{section_name.downcase}: #{detail}"
     end
 
     def parse_layout_section(content)
@@ -82,8 +92,7 @@ module Documark
       raise StandardError, "Unterminated layout front matter block" if i >= lines.length
 
       i += 1
-      front_matter = parse_data_section(front_matter_lines.join) || {}
-      raise StandardError, "Layout front matter must be a mapping" unless front_matter.is_a?(Hash)
+      front_matter = parse_yaml_mapping(front_matter_lines.join, 'Layout front matter')
 
       front_matter["style"] = (lines[i..] || []).join
       front_matter

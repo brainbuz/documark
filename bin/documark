@@ -73,12 +73,12 @@ def process_action(config)
 
   ordie { Documark::Plugins.require_features!([config['target']], source: '--target') }
 
-  document = read_document(config['input'])
+  document = ordie { read_document(config['input']) }
   header = document['header']
   doc = document['doc']
   data = document['data']
   data = data.merge(parse_defines(Array(config['define'])))
-  resolved_layout = read_layout(doc, config)
+  resolved_layout = ordie { read_layout(doc, config) }
   layout = resolved_layout['layout']
   layout_assets = resolved_layout['assets']
 
