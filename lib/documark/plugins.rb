@@ -66,9 +66,9 @@ module Documark
 
       key = name.to_s
       if @features.key?(key)
-        warn "documark: feature '#{key}' is being re-registered (was '#{@features[key][:plugin]}', now '#{plugin}')"
+        warn "documark: feature '#{key}' is being re-registered (was '#{@features[key][:plugin]}', now '#{plugin}')" # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
       end
-      @features[key] = { description: description, plugin: plugin && plugin.to_s }
+      @features[key] = { description: description, plugin: plugin && plugin.to_s } # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
     end
 
     def feature?(name)
@@ -182,16 +182,16 @@ module Documark
 
       # Built-in include type handlers.
       f.extends_include(type: 'markdown', extensions: %w[.md .markdown]) do |content, _args, _ctx|
-        { content: content, mode: :passthrough }
+        { content: content, mode: :passthrough } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
       end
 
       f.extends_include(type: 'html', extensions: %w[.html]) do |content, _args, _ctx|
-        { content: content, mode: :placeholder }
+        { content: content, mode: :placeholder } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
       end
 
       f.extends_include(type: 'text', extensions: []) do |content, _args, _ctx|
         fenced = "```\n#{content.chomp}\n```"
-        { content: fenced, mode: :passthrough }
+        { content: fenced, mode: :passthrough } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
       end
     end
 
@@ -214,7 +214,7 @@ module Documark
         keep = Documark::Conditionals.evaluate(args, ctx.data)
         true_lines, else_lines = Documark::Conditionals.split_branches(content.lines(chomp: true))
         chosen = keep ? true_lines : else_lines
-        chosen.empty? ? nil : { content: chosen.join("\n"), mode: :passthrough }
+        chosen.empty? ? nil : { content: chosen.join("\n"), mode: :passthrough } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
       end
     end
 

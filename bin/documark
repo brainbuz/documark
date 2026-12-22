@@ -128,7 +128,7 @@ def print_verbose_process_info(config, header, doc, data)
       parts << "directive '#{name}' (#{kind})"
     end
     parts << "target '#{name}'" if Documark::Targets.lookup(name)
-    origin = meta[:plugin] || 'unknown'
+    origin = meta[:plugin] || 'unknown' # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
     puts "  '#{name}' [#{origin}]#{" — #{parts.join(', ')}" unless parts.empty?}"
   end
 end

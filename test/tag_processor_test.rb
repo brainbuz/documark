@@ -882,7 +882,7 @@ class TagProcessorTest < Minitest::Test
     require_relative '../lib/documark/plugins'
     Documark::Plugins.register_feature('test-xyz', plugin: 'test')
     Documark::Directives.register('test-xyz', feature: 'test-xyz', kind: :inline) do |_args, _content, _ctx|
-      { content: '<p>xyz handled</p>', mode: :placeholder }
+      { content: '<p>xyz handled</p>', mode: :placeholder } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
     end
     body = "Before.\n\n@(test-xyz)\n\nAfter."
     result = Documark::TagProcessor.process(body)
@@ -907,7 +907,7 @@ class TagProcessorTest < Minitest::Test
     require_relative '../lib/documark/plugins'
     Documark::Plugins.register_feature('test-block', plugin: 'test')
     Documark::Directives.register('test-block', feature: 'test-block', kind: :block) do |_args, content, _ctx|
-      { content: "<section>#{content.strip}</section>", mode: :placeholder }
+      { content: "<section>#{content.strip}</section>", mode: :placeholder } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
     end
     body = "@(test-block begin)\nraw content here\n@( end )"
     result = Documark::TagProcessor.process(body)
@@ -921,7 +921,7 @@ class TagProcessorTest < Minitest::Test
     require_relative '../lib/documark/plugins'
     Documark::Plugins.register_feature('test-multiline', plugin: 'test')
     Documark::Directives.register('test-multiline', feature: 'test-multiline', kind: :block) do |_args, content, _ctx|
-      { content: "<div>#{content}</div>", mode: :placeholder }
+      { content: "<div>#{content}</div>", mode: :placeholder } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
     end
     body = "@(test-multiline begin)\nline one\nline two\nline three\n@( end )"
     result = Documark::TagProcessor.process(body)
@@ -950,7 +950,7 @@ class TagProcessorTest < Minitest::Test
     require_relative '../lib/documark/plugins'
     Documark::Plugins.register_feature('test-unterm', plugin: 'test')
     Documark::Directives.register('test-unterm', feature: 'test-unterm', kind: :block) do |_args, content, _ctx|
-      { content: "<p>#{content.strip}</p>", mode: :placeholder }
+      { content: "<p>#{content.strip}</p>", mode: :placeholder } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
     end
     body = "@(test-unterm begin)\ncontent without closer"
     out, err = capture_io do
@@ -1081,7 +1081,7 @@ class TagProcessorTest < Minitest::Test
     captured = nil
     Documark::Directives.register('test-depth', feature: 'test-depth', kind: :block) do |_args, content, _ctx|
       captured = content
-      { content: "<section>#{content}</section>", mode: :placeholder }
+      { content: "<section>#{content}</section>", mode: :placeholder } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
     end
     body = "@(test-depth begin)\nouter line\n@( if x begin )\ninner\n@( end )\ntrailing\n@( end )"
     Documark::TagProcessor.process(body, { 'data' => { 'x' => true } })

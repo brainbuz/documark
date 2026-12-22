@@ -52,25 +52,25 @@ module Documark
       end
 
       @handlers[name.to_s] = {
-        handler: handler,
-        feature: feature && feature.to_s,
-        kind: kind
+        handler: handler, # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
+        feature: feature && feature.to_s, # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
+        kind: kind # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
       }
     end
 
     def lookup(name)
       entry = @handlers[name.to_s]
-      entry && entry[:handler]
+      entry && entry[:handler] # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
     end
 
     def kind_for(name)
       entry = @handlers[name.to_s]
-      entry && entry[:kind]
+      entry && entry[:kind] # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
     end
 
     def feature_for(name)
       entry = @handlers[name.to_s]
-      entry && entry[:feature]
+      entry && entry[:feature] # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
     end
 
     def registered

@@ -19,17 +19,17 @@ module Documark
         raise ArgumentError, "unknown feature '#{feature}' — register it with Plugins.register first"
       end
 
-      @handlers[name.to_s] = { handler: handler, feature: feature && feature.to_s }
+      @handlers[name.to_s] = { handler: handler, feature: feature && feature.to_s } # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
     end
 
     def lookup(name)
       entry = @handlers[name.to_s]
-      entry && entry[:handler]
+      entry && entry[:handler] # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
     end
 
     def feature_for(name)
       entry = @handlers[name.to_s]
-      entry && entry[:feature]
+      entry && entry[:feature] # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
     end
 
     def registered

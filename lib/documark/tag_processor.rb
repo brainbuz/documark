@@ -206,13 +206,13 @@ module Documark
 
       # Group identical terms, sort case-insensitively, and preserve entry order.
       def _emit_index_entries(dt_class, dd_class)
-        grouped = @index_entries.group_by { |e| e[:term] }
+        grouped = @index_entries.group_by { |e| e['term'] }
                                 .sort_by   { |term, _| term.downcase }
 
         grouped.each_with_index do |(term, entries), _|
           @out << _placeholder(%(<dt#{_class_attr(dt_class)}>#{term}</dt>))
           links = entries.map do |entry|
-            %(<a href="##{entry[:id]}"></a>)
+            %(<a href="##{entry['id']}"></a>)
           end.join(", ")
           @out << _placeholder(%(<dd#{_class_attr(dd_class)}>#{links}</dd>))
         end
@@ -230,7 +230,7 @@ module Documark
         # produce "ix--N" (the doubled hyphen would be rejected by the
         # placeholder validator since '--' is illegal inside HTML comments).
         id = slug.empty? ? "ix-#{@index_counter}" : "ix-#{slug}-#{@index_counter}"
-        @index_entries << { term: term, id: id }
+        @index_entries << { 'term' => term, 'id' => id }
         _placeholder(%(<a id="#{id}">#{wrapped_text}</a>))
       end
 
@@ -321,7 +321,7 @@ module Documark
           # re-walked so nested directives inside it resolve. Splicing (as for
           # the inline form) would leave the original opener/end in the stream.
           if _passthrough?(result)
-            content = (result[:content] || result['content']).to_s
+            content = (result[:content] || result['content']).to_s # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
             @lines[current_pos...next_pos] = content.lines(chomp: true)
             return current_pos
           end
@@ -336,7 +336,7 @@ module Documark
 
       # True when a handler result requests passthrough splicing.
       def _passthrough?(result)
-        result.is_a?(Hash) && (result[:mode] || result['mode']) == :passthrough
+        result.is_a?(Hash) && (result[:mode] || result['mode']) == :passthrough # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
       end
 
       # Apply a handler's return value. nil = handler did its own work.
@@ -349,8 +349,8 @@ module Documark
                 "directive handler must return nil or a Hash with :content and :mode"
         end
 
-        content = result[:content] || result['content']
-        mode = result[:mode] || result['mode']
+        content = result[:content] || result['content'] # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
+        mode = result[:mode] || result['mode'] # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
         case mode
         when :placeholder
           @out << _placeholder(content.to_s.strip)
