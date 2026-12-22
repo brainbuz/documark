@@ -29,6 +29,7 @@ module Documark
   # redirect reads outside the source tree or writes outside the destination.
   module Container
     module_function
+
     extend Documark::Runtime
 
     # ── Path validation (security boundary) ──────────────────────────────────
@@ -114,9 +115,7 @@ module Documark
         tar.each do |entry|
           name = entry.full_name
           path = entry.directory? ? name.delete_suffix('/') : name
-          unless valid_asset_path?(path)
-            raise StandardError, "documark: unsafe path in assets archive: #{name}"
-          end
+          raise StandardError, "documark: unsafe path in assets archive: #{name}" unless valid_asset_path?(path)
           next if entry.directory?
 
           raise StandardError, "documark: non-file entry in assets archive: #{name}" unless entry.file?
@@ -151,18 +150,14 @@ module Documark
     # into place. Final symlinks are rejected, and rename replaces a hard link
     # rather than following it. Use this for assets and the unpacked document.
     def write_extracted_file(dest_root, relpath, data)
-      unless valid_asset_path?(relpath)
-        raise StandardError, "documark: unsafe destination path: #{relpath.inspect}"
-      end
+      raise StandardError, "documark: unsafe destination path: #{relpath.inspect}" unless valid_asset_path?(relpath)
 
       parent = safe_asset_parent_dir(dest_root, relpath)
       dest = File.join(parent, File.basename(relpath))
 
       begin
         stat = File.lstat(dest)
-        unless stat.file? && !stat.symlink?
-          raise StandardError, "documark: unsafe destination file: #{dest}"
-        end
+        raise StandardError, "documark: unsafe destination file: #{dest}" unless stat.file? && !stat.symlink?
       rescue Errno::ENOENT
         # The destination does not exist yet.
       end
@@ -181,7 +176,7 @@ module Documark
     URL_RE           = /url\(\s*['"]?([^'")]+)['"]?\s*\)/i
     IMAGE_RE         = /!\[[^\]]*\]\(\s*([^)\s]+)/
     INCLUDE_RE       = /@\(\s*include\s+([^)]*)\)/
-    SCHEME_RE        = %r{\A[a-z][a-z0-9+.-]*:}i
+    SCHEME_RE        = /\A[a-z][a-z0-9+.-]*:/i
 
     # Discover every local supporting file referenced by a document (or layout).
     #

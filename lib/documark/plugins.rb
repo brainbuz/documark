@@ -38,9 +38,9 @@ module Documark
           require path
         rescue LoadError, StandardError => e
           raise StandardError,
-                "documark: plugin '#{name}' failed to load (#{e.class}: #{e.message})\n" \
-                "  path: #{path}\n" \
-                "  install the plugin's third-party dependencies, or remove the plugin file."
+                "documark: plugin '#{name}' failed to load (#{e.class}: #{e.message})\n  " \
+                "path: #{path}\n  " \
+                "install the plugin's third-party dependencies, or remove the plugin file."
         end
         @loaded << name
         warn "documark: loaded plugin '#{name}'" if verbose
@@ -65,7 +65,9 @@ module Documark
       raise ArgumentError, "invalid feature name: #{name.inspect}" unless name.to_s.match?(FEATURE_NAME_RE)
 
       key = name.to_s
-      warn "documark: feature '#{key}' is being re-registered (was '#{@features[key][:plugin]}', now '#{plugin}')" if @features.key?(key)
+      if @features.key?(key)
+        warn "documark: feature '#{key}' is being re-registered (was '#{@features[key][:plugin]}', now '#{plugin}')"
+      end
       @features[key] = { description: description, plugin: plugin && plugin.to_s }
     end
 
@@ -85,9 +87,9 @@ module Documark
       return if missing.empty?
 
       raise StandardError,
-            "documark: required feature(s) not available: #{missing.map { |m| "'#{m}'" }.join(', ')}\n" \
-            "  required by: #{source}\n" \
-            "  install the providing plugin, or remove the requirement."
+            "documark: required feature(s) not available: #{missing.map { |m| "'#{m}'" }.join(', ')}\n  " \
+            "required by: #{source}\n  " \
+            "install the providing plugin, or remove the requirement."
     end
   end
 end
@@ -127,8 +129,8 @@ module Documark
       end
 
       # Register a new output target. Handler receives the render context.
-      def register_target(name, &handler)
-        Targets.register(name, feature: @feature, &handler)
+      def register_target(name, &)
+        Targets.register(name, feature: @feature, &)
       end
     end
   end

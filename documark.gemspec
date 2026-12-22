@@ -16,13 +16,14 @@ Gem::Specification.new do |spec|
   spec.bindir = 'bin'
   spec.executables = ['documark']
 
-  spec.add_dependency 'kramdown'
+  spec.add_dependency 'erb'
   spec.add_dependency 'hexapdf'
+  spec.add_dependency 'kramdown'
   spec.add_dependency 'psych'
   spec.add_dependency 'slop'
-  spec.add_dependency 'erb'
 
   spec.add_development_dependency 'minitest'
   spec.add_development_dependency 'rake'
   spec.add_development_dependency 'simplecov'
+  spec.metadata['rubygems_mfa_required'] = 'true'
 end

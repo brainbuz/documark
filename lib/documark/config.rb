@@ -6,7 +6,6 @@ require_relative 'runtime'
 require 'shellwords'
 
 module Documark
-
   module ConfigTemplateData
     module_function
 
@@ -22,6 +21,7 @@ module Documark
 
   module Config
     module_function
+
     extend Documark::Runtime
 
     DEFAULT_CONFIG_LOCATIONS = ['~/.documark/documark.conf', '~/.documark.conf'].freeze
@@ -55,13 +55,14 @@ module Documark
         content = File.read(path)
         config = Psych.safe_load(content, aliases: false) || {}
         raise StandardError, 'Config file must be a mapping' unless config.is_a?(Hash)
+
         config = config.transform_keys(&:to_s)
         config['default_layout'] = File.expand_path(config['default_layout']) if config['default_layout']
         config
       end
     end
 
-    def template_new(config, options)
+    def template_new(config, _options)
       template_folder = config['template_folder'] || '~/Templates/'
       template_path = prompt_template_path(template_folder)
 
@@ -80,9 +81,7 @@ module Documark
         FileUtils.cp(source_path, dest_path)
       end
 
-      if prompt_yes_no("Edit #{File.basename(dest_path)} now?", default: true)
-        launch_editor(dest_path)
-      end
+      launch_editor(dest_path) if prompt_yes_no("Edit #{File.basename(dest_path)} now?", default: true)
 
       dest_path
     end
@@ -93,6 +92,7 @@ module Documark
       input = answer.to_s.strip
 
       return suggested_path if input.empty?
+
       input
     end
 
@@ -186,6 +186,5 @@ module Documark
         puts 'Please answer y or n.'
       end
     end
-
   end
 end

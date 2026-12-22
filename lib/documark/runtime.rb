@@ -16,6 +16,7 @@ module Documark
       yield
     rescue StandardError => e
       raise if debug?
+
       warn e.message
       exit 1
     end

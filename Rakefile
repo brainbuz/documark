@@ -38,7 +38,7 @@ namespace :test do
 
   desc 'Run all tests with coverage'
   task :coverage do
-    original_coverage = ENV['COVERAGE']
+    original_coverage = ENV.fetch('COVERAGE', nil)
     begin
       ENV['COVERAGE'] = '1'
       Rake::Task[:test].reenable

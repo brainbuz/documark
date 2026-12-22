@@ -14,7 +14,7 @@ class PluginsTest < Minitest::Test
   end
 
   def test_register_feature_rejects_invalid_names
-    %w[Bad UPPER 1numeric -leadhyphen has_underscore has.dot has\ space].each do |bad|
+    ['Bad', 'UPPER', '1numeric', '-leadhyphen', 'has_underscore', 'has.dot', 'has space'].each do |bad|
       assert_raises(ArgumentError) do
         Documark::Plugins.register_feature(bad)
       end

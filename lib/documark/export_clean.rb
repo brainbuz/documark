@@ -6,6 +6,7 @@ require_relative 'conditionals'
 module Documark
   module ExportClean
     module_function
+
     extend Documark::Runtime
 
     def cleanup_markdown_output(content)

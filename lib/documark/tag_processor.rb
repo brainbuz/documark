@@ -10,7 +10,7 @@ module Documark
     # Matches a @[element attrs] line that is the entire (stripped) line
     SEMANTIC_TAG_RE   = /\A@\[([a-zA-Z][a-zA-Z0-9_-]*)([^\]]*)\]\z/
     # Matches a @[/element] closing line
-    SEMANTIC_CLOSE_RE = /\A@\[\/([a-zA-Z][a-zA-Z0-9_-]*)\]\z/
+    SEMANTIC_CLOSE_RE = %r{\A@\[/([a-zA-Z][a-zA-Z0-9_-]*)\]\z}
     # Unified @() directive matcher. Captures:
     #   m[1] — directive name (first word inside parens)
     #   m[2] — raw args string (may be empty); stripped of leading/trailing
@@ -116,7 +116,7 @@ module Documark
 
       parts = []
       parts << %( class="#{classes.join(' ')}") unless classes.empty?
-      parts << %( id="#{id}")                    if id
+      parts << %( id="#{id}") if id
       data_attrs.each { |k, v| parts << %( #{k}="#{v}") }
       parts.join
     end
@@ -337,7 +337,10 @@ module Documark
       # or splice the content into the line stream.
       def _apply_handler_result(result, current_pos)
         return if result.nil?
-        raise StandardError, "directive handler must return nil or a Hash with :content and :mode" unless result.is_a?(Hash)
+        unless result.is_a?(Hash)
+          raise StandardError,
+                "directive handler must return nil or a Hash with :content and :mode"
+        end
 
         content = result[:content] || result['content']
         mode = result[:mode] || result['mode']
@@ -347,7 +350,8 @@ module Documark
         when :passthrough
           splice_lines(current_pos, content.to_s)
         else
-          raise StandardError, "directive handler returned unknown mode #{mode.inspect} — expected :placeholder or :passthrough"
+          raise StandardError,
+                "directive handler returned unknown mode #{mode.inspect} — expected :placeholder or :passthrough"
         end
       end
 
@@ -443,8 +447,8 @@ module Documark
             result,
             /@\{([^}]+)\}(.*?)@\{\}/,
             open_html_for: ->(_m, attr_str) { "<span#{TagProcessor.build_attrs(attr_str)}>" },
-            close_html:    "</span>",
-            content_for:   ->(m) { m[2].strip }
+            close_html: "</span>",
+            content_for: ->(m) { m[2].strip }
           )
 
           # @{ .cls } word         → span around the next word (no close)
@@ -452,8 +456,8 @@ module Documark
             result,
             /@\{([^}]+)\}\s*(\S+)/,
             open_html_for: ->(_m, attr_str) { "<span#{TagProcessor.build_attrs(attr_str)}>" },
-            close_html:    "</span>",
-            content_for:   ->(m) { m[2] }
+            close_html: "</span>",
+            content_for: ->(m) { m[2] }
           )
         end
 
@@ -461,10 +465,10 @@ module Documark
           # @<el attrs> phrase @</el>  → element around phrase (explicit close)
           result = _wrap_inline(
             result,
-            /@<([a-zA-Z][a-zA-Z0-9_-]*)([^>]*)>(.*?)@<\/\1>/,
+            %r{@<([a-zA-Z][a-zA-Z0-9_-]*)([^>]*)>(.*?)@</\1>},
             open_html_for: ->(m, _attr_str) { "<#{m[1]}#{TagProcessor.build_attrs(m[2])}>" },
             close_html_for: ->(m) { "</#{m[1]}>" },
-            content_for:    ->(m) { m[3].strip }
+            content_for: ->(m) { m[3].strip }
           )
 
           # @<el attrs> word           → element around the next word (no close)
@@ -473,7 +477,7 @@ module Documark
             /@<([a-zA-Z][a-zA-Z0-9_-]*)([^>]*)>\s*(\S+)/,
             open_html_for: ->(m, _attr_str) { "<#{m[1]}#{TagProcessor.build_attrs(m[2])}>" },
             close_html_for: ->(m) { "</#{m[1]}>" },
-            content_for:    ->(m) { m[3] }
+            content_for: ->(m) { m[3] }
           )
         end
 
@@ -543,18 +547,18 @@ module Documark
           elsif (m = line.match(BLOCK_TAG_RE))
             attrs = TagProcessor.build_attrs(m[1])
             i = _scan_block(
-              start_index:    i,
-              open_html:      "<div#{attrs}>",
-              close_html:     "</div>",
+              start_index: i,
+              open_html: "<div#{attrs}>",
+              close_html: "</div>",
               close_detector: ->(stripped) { (cm = stripped.match(BLOCK_TAG_RE)) && cm[1].strip.empty? }
             )
           elsif (m = line.match(SEMANTIC_TAG_RE))
             element = m[1]
             attrs   = TagProcessor.build_attrs(m[2])
             i = _scan_block(
-              start_index:    i,
-              open_html:      "<#{element}#{attrs}>",
-              close_html:     "</#{element}>",
+              start_index: i,
+              open_html: "<#{element}#{attrs}>",
+              close_html: "</#{element}>",
               close_detector: ->(stripped) { (cm = stripped.match(SEMANTIC_CLOSE_RE)) && cm[1] == element }
             )
           else

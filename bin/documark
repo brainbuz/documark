@@ -39,7 +39,7 @@ DEFAULT_RUNTIME_CONFIG = {
 def parse_defines(list)
   Array(list).each_with_object({}) do |item, acc|
     key, sep, value = item.to_s.partition('=')
-    acc[key] = sep.empty? ? true : value
+    acc[key] = sep.empty? || value
   end
 end
 
@@ -89,7 +89,7 @@ def process_action(config)
 
   print_verbose_process_info(config, header, doc, data) if config["verbose"]
 
-  target       = config['target']
+  target = config['target']
   tmp_asset_dir = extract_assets_for_render(config, doc, layout_assets, target)
 
   begin
@@ -116,7 +116,7 @@ def print_verbose_process_info(config, header, doc, data)
   Documark::Plugins.features.each do |name, meta|
     parts = []
     if (exts = Documark::Include.exts_for(name))
-      parts << "include-type '#{name}'#{exts.empty? ? '' : " (#{exts.join(', ')})"}"
+      parts << "include-type '#{name}'#{" (#{exts.join(', ')})" unless exts.empty?}"
     end
     if Documark::Directives.lookup(name)
       kind = Documark::Directives.kind_for(name)
@@ -124,7 +124,7 @@ def print_verbose_process_info(config, header, doc, data)
     end
     parts << "target '#{name}'" if Documark::Targets.lookup(name)
     origin = meta[:plugin] || 'unknown'
-    puts "  '#{name}' [#{origin}]#{parts.empty? ? '' : " — #{parts.join(', ')}"}"
+    puts "  '#{name}' [#{origin}]#{" — #{parts.join(', ')}" unless parts.empty?}"
   end
 end
 
@@ -226,7 +226,7 @@ begin
     o.string  '-c', '--config',  'Config file path'
     o.bool    '-d', '--debug',   'Show full stack traces on errors'
     o.array   '--define', 'Set data key (key=value or bare key), repeatable; overrides document data'
-    o.on      '-h', '--help',    'Show this message' do
+    o.on      '-h', '--help', 'Show this message' do
       puts o
       exit
     end

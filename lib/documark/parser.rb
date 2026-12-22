@@ -6,6 +6,7 @@ require_relative 'runtime'
 module Documark
   module Parser
     module_function
+
     extend Documark::Runtime
 
     def read_header(content)
@@ -114,6 +115,7 @@ module Documark
       end
 
       raise StandardError, "Unterminated #{section_name} block" if index >= lines.length
+
       [section_lines.join, index + 1]
     end
 
@@ -176,9 +178,7 @@ module Documark
     # default.dml; that file is split into sections so a stationery (.dms)
     # layout file's own `!! assets` section rides along.
     def read_layout(doc, config = {})
-      if doc["layout"]
-        return { "layout" => parse_layout_section(doc["layout"]), "assets" => nil }
-      end
+      return { "layout" => parse_layout_section(doc["layout"]), "assets" => nil } if doc["layout"]
 
       layout_path = config['layout'] || config['default_layout'] || File.expand_path('default.dml', __dir__)
       dml = ordie { File.read(layout_path) }

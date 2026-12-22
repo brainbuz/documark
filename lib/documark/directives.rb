@@ -54,7 +54,7 @@ module Documark
       @handlers[name.to_s] = {
         handler: handler,
         feature: feature && feature.to_s,
-        kind:    kind
+        kind: kind
       }
     end
 

@@ -14,12 +14,13 @@ Gem::Specification.new do |spec|
 
   spec.files = Dir['{lib}/**/*'] + ['documark-plugin-asciidoc.gemspec', 'README.md']
 
-  spec.add_dependency 'documark', '>= 0.1.0'
   spec.add_dependency 'asciidoctor'
-  spec.add_dependency 'nokogiri'
+  spec.add_dependency 'documark', '>= 0.1.0'
   spec.add_dependency 'logger' # bundled gem in Ruby 4.0+
+  spec.add_dependency 'nokogiri'
 
   spec.add_development_dependency 'minitest'
   spec.add_development_dependency 'rake'
   spec.add_development_dependency 'simplecov'
+  spec.metadata['rubygems_mfa_required'] = 'true'
 end

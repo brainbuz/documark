@@ -21,8 +21,8 @@ module Documark
   #
   # Return mode controls how the result is injected:
   #
-#   :placeholder — content is wrapped in a placeholder, invisible to Kramdown
-#   :passthrough — content is spliced into the line stream so Kramdown sees it
+  #   :placeholder — content is wrapped in a placeholder, invisible to Kramdown
+  #   :passthrough — content is spliced into the line stream so Kramdown sees it
   module Include
     NAME_RE = /\A[a-z][a-z0-9-]*\z/
 
