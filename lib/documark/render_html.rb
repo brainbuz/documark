@@ -6,6 +6,7 @@ require_relative 'runtime'
 require_relative 'tag_processor'
 
 module Documark
+  # Renders documents as HTML pages.
   module RenderHtml
     module_function
 

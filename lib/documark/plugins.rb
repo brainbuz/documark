@@ -138,6 +138,7 @@ end
 
 # ── Built-in feature registrations ────────────────────────────────────────────
 module Documark
+  # Registers the built-in features and their capabilities.
   module Plugins
     # @( include 'path' [type] ) — built-in extensible directive.
     register('include', plugin: 'core', description: '@( include ) directive') do |f|

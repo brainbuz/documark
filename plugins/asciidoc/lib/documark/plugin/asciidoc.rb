@@ -15,6 +15,7 @@ require 'nokogiri'
 
 module Documark
   module Plugin
+    # Adds AsciiDoc conversion and directives to Documark.
     module Asciidoc
       module_function
 

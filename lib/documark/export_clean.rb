@@ -4,6 +4,7 @@ require_relative 'runtime'
 require_relative 'conditionals'
 
 module Documark
+  # Removes Documark markup when exporting plain text and Markdown.
   module ExportClean
     module_function
 

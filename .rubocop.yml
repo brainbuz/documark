@@ -38,3 +38,14 @@ Style/StringLiteralsInInterpolation:
 # Allow cohesive processing and test methods to describe their full behavior.
 Metrics/MethodLength:
   Max: 40
+
+Metrics/AbcSize:
+  Max: 30
+  Exclude:
+    - '**/test/**/*'
+
+Metrics/CyclomaticComplexity:
+  Max: 10
+
+Metrics/PerceivedComplexity:
+  Enabled: false

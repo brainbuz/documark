@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 module Documark
+  # Provides shared runtime error handling and command helpers.
   module Runtime
     module_function
 

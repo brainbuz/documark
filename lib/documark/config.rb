@@ -6,6 +6,7 @@ require_relative 'runtime'
 require 'shellwords'
 
 module Documark
+  # Default content used when creating configuration and template files.
   module ConfigTemplateData
     module_function
 
@@ -19,6 +20,7 @@ module Documark
     end
   end
 
+  # Loads configuration and creates configuration and template files.
   module Config
     module_function
 

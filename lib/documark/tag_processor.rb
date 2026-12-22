@@ -3,6 +3,7 @@
 require_relative 'conditionals'
 
 module Documark
+  # Processes Documark tags and directives for rendering.
   module TagProcessor
     # ── Block/semantic/directive tag patterns ──────────────────────────────────
     # Matches a @{ ... } line that is the entire (stripped) line
@@ -175,6 +176,8 @@ module Documark
       # Class augmentation is configured via layout's index.classes.{nav,
       # title, dl, dt, dd} keys; user-supplied classes are appended to the
       # built-in ones.
+      # Keep the index container and its class configuration together.
+      # rubocop:disable Metrics/AbcSize
       def _emit_index
         raise StandardError, "Multiple @(index) directives are not supported" if @index_emitted
 
@@ -195,9 +198,15 @@ module Documark
         @out << _placeholder(%(<h2#{_class_attr(title_class)}>#{title}</h2>)) if title && !title.to_s.strip.empty?
         @out << _placeholder(%(<dl#{_class_attr(dl_class)}>))
 
-        # Group entries by term, then sort case-insensitively. Within a
-        # term, preserve registration order (which corresponds to document
-        # order — first occurrence first).
+        _emit_index_entries(dt_class, dd_class)
+
+        @out << _placeholder("</dl>")
+        @out << _placeholder("</nav>")
+      end
+      # rubocop:enable Metrics/AbcSize
+
+      # Group identical terms, sort case-insensitively, and preserve entry order.
+      def _emit_index_entries(dt_class, dd_class)
         grouped = @index_entries.group_by { |e| e[:term] }
                                 .sort_by   { |term, _| term.downcase }
 
@@ -208,9 +217,6 @@ module Documark
           end.join(", ")
           @out << _placeholder(%(<dd#{_class_attr(dd_class)}>#{links}</dd>))
         end
-
-        @out << _placeholder("</dl>")
-        @out << _placeholder("</nav>")
       end
 
       # Register an index entry and return the anchor placeholder HTML.
@@ -520,6 +526,8 @@ module Documark
       # Single walk through the document. Block-level constructs (@(), @{},
       # @[]) are detected here; their content lines are passed through the
       # inline processor _inline so @<> and inline @{} spans get handled.
+      # The ordered dispatch keeps tag precedence visible in one place.
+      # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity
       def run
         i = 0
         while i < @lines.length
@@ -569,6 +577,7 @@ module Documark
 
         @out.join("\n")
       end
+      # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity
     end
   end
 end

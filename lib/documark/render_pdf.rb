@@ -6,6 +6,7 @@ require 'hexapdf'
 require_relative 'runtime'
 
 module Documark
+  # Renders HTML pages as PDF documents.
   module RenderPdf
     module_function
 
