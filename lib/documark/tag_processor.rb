@@ -177,7 +177,7 @@ module Documark
       # title, dl, dt, dd} keys; user-supplied classes are appended to the
       # built-in ones.
       # Keep the index container and its class configuration together.
-      # rubocop:disable Metrics/AbcSize
+      # rubocop:disable-next Metrics/AbcSize
       def _emit_index
         raise StandardError, "Multiple @(index) directives are not supported" if @index_emitted
 
@@ -203,7 +203,6 @@ module Documark
         @out << _placeholder("</dl>")
         @out << _placeholder("</nav>")
       end
-      # rubocop:enable Metrics/AbcSize
 
       # Group identical terms, sort case-insensitively, and preserve entry order.
       def _emit_index_entries(dt_class, dd_class)
@@ -264,6 +263,8 @@ module Documark
     # not intended for external use. They aren't marked private because
     # nothing about calling them from outside would corrupt state, and the
     # _ prefix is sufficient signal to readers.
+    # The document walk and its shared state belong together.
+    # rubocop:disable-next Metrics/ClassLength
     class Preprocessor
       include DirectiveMixin
 
@@ -367,6 +368,8 @@ module Documark
       # placeholders around the content lines, calling _inline on each
       # content line so inline forms inside the block still get processed.
       # Returns the new index (one past the matched close, or end-of-input).
+      # Both block modes share placeholder and position handling.
+      # rubocop:disable-next Metrics/AbcSize
       def _scan_block(start_index:, open_html:, close_html:, close_detector:)
         open_ph  = _placeholder(open_html)
         close_ph = _placeholder(close_html)
@@ -388,11 +391,7 @@ module Documark
             @out << _inline(@lines[i])
             i += 1
           end
-          # End of input without finding the close: emit close anyway and
-          # return. (Matches existing behavior — unterminated blocks still
-          # produce a closing placeholder.)
-          @out << close_ph
-          i
+          # Unterminated blocks still produce a closing placeholder.
         else
           # Single-block mode: consume up to the next blank line.
           while i < @lines.length && !@lines[i].strip.empty?
@@ -400,9 +399,9 @@ module Documark
             i += 1
           end
           @out << ""
-          @out << close_ph
-          i
         end
+        @out << close_ph
+        i
       end
 
       # Collect raw lines from after start_index until the MATCHING @( end ),
@@ -447,50 +446,54 @@ module Documark
         # Protect \@ escape sequences before any tag matching.
         result = line.gsub('\\@', ESCAPE_SENTINEL)
 
-        if result.include?('@{')
-          # @{ .cls } phrase @{}   → span around phrase (explicit close)
-          result = _wrap_inline(
-            result,
-            /@\{([^}]+)\}(.*?)@\{\}/,
-            open_html_for: ->(_m, attr_str) { "<span#{TagProcessor.build_attrs(attr_str)}>" },
-            close_html: "</span>",
-            content_for: ->(m) { m[2].strip }
-          )
+        result = _inline_spans(result) if result.include?('@{')
 
-          # @{ .cls } word         → span around the next word (no close)
-          result = _wrap_inline(
-            result,
-            /@\{([^}]+)\}\s*(\S+)/,
-            open_html_for: ->(_m, attr_str) { "<span#{TagProcessor.build_attrs(attr_str)}>" },
-            close_html: "</span>",
-            content_for: ->(m) { m[2] }
-          )
-        end
-
-        if result.include?('@<')
-          # @<el attrs> phrase @</el>  → element around phrase (explicit close)
-          result = _wrap_inline(
-            result,
-            %r{@<([a-zA-Z][a-zA-Z0-9_-]*)([^>]*)>(.*?)@</\1>},
-            open_html_for: ->(m, _attr_str) { "<#{m[1]}#{TagProcessor.build_attrs(m[2])}>" },
-            close_html_for: ->(m) { "</#{m[1]}>" },
-            content_for: ->(m) { m[3].strip }
-          )
-
-          # @<el attrs> word           → element around the next word (no close)
-          result = _wrap_inline(
-            result,
-            /@<([a-zA-Z][a-zA-Z0-9_-]*)([^>]*)>\s*(\S+)/,
-            open_html_for: ->(m, _attr_str) { "<#{m[1]}#{TagProcessor.build_attrs(m[2])}>" },
-            close_html_for: ->(m) { "</#{m[1]}>" },
-            content_for: ->(m) { m[3] }
-          )
-        end
+        result = _inline_elements(result) if result.include?('@<')
 
         result = _inline_index_entries(result) if result.include?('@#') || result.include?('@(#')
 
         # Restore escaped @-sigils (backslash consumed, bare @ remains).
         result.gsub(ESCAPE_SENTINEL, '@')
+      end
+
+      def _inline_spans(result)
+        # @{ .cls } phrase @{}   → span around phrase (explicit close)
+        result = _wrap_inline(
+          result,
+          /@\{([^}]+)\}(.*?)@\{\}/,
+          open_html_for: ->(_m, attr_str) { "<span#{TagProcessor.build_attrs(attr_str)}>" },
+          close_html: "</span>",
+          content_for: ->(m) { m[2].strip }
+        )
+
+        # @{ .cls } word         → span around the next word (no close)
+        _wrap_inline(
+          result,
+          /@\{([^}]+)\}\s*(\S+)/,
+          open_html_for: ->(_m, attr_str) { "<span#{TagProcessor.build_attrs(attr_str)}>" },
+          close_html: "</span>",
+          content_for: ->(m) { m[2] }
+        )
+      end
+
+      def _inline_elements(result)
+        # @<el attrs> phrase @</el>  → element around phrase (explicit close)
+        result = _wrap_inline(
+          result,
+          %r{@<([a-zA-Z][a-zA-Z0-9_-]*)([^>]*)>(.*?)@</\1>},
+          open_html_for: ->(m, _attr_str) { "<#{m[1]}#{TagProcessor.build_attrs(m[2])}>" },
+          close_html_for: ->(m) { "</#{m[1]}>" },
+          content_for: ->(m) { m[3].strip }
+        )
+
+        # @<el attrs> word           → element around the next word (no close)
+        _wrap_inline(
+          result,
+          /@<([a-zA-Z][a-zA-Z0-9_-]*)([^>]*)>\s*(\S+)/,
+          open_html_for: ->(m, _attr_str) { "<#{m[1]}#{TagProcessor.build_attrs(m[2])}>" },
+          close_html_for: ->(m) { "</#{m[1]}>" },
+          content_for: ->(m) { m[3] }
+        )
       end
 
       def _inline_index_entries(text)
@@ -513,6 +516,7 @@ module Documark
       #
       # Either close_html (literal) or close_html_for (callable) must be
       # supplied; close_html_for takes precedence when given.
+      # rubocop:disable-next Metrics/ParameterLists
       def _wrap_inline(text, regex, open_html_for:, content_for:, close_html: nil, close_html_for: nil)
         text.gsub(regex) do
           m         = Regexp.last_match
@@ -527,7 +531,7 @@ module Documark
       # @[]) are detected here; their content lines are passed through the
       # inline processor _inline so @<> and inline @{} spans get handled.
       # The ordered dispatch keeps tag precedence visible in one place.
-      # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity
+      # rubocop:disable-next Metrics/AbcSize, Metrics/CyclomaticComplexity
       def run
         i = 0
         while i < @lines.length
@@ -577,7 +581,6 @@ module Documark
 
         @out.join("\n")
       end
-      # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity
     end
   end
 end

@@ -692,7 +692,8 @@ class TagProcessorTest < Minitest::Test
     result = Documark::TagProcessor.process(body)
     assert_equal 1, result.scan('<dt>Documark</dt>').size
     assert_match(
-      %r{<dd[^>]*><a href="#ix-documark-1"></a>, <a href="#ix-documark-2"></a>, <a href="#ix-documark-3"></a></dd>}, result
+      %r{<dd[^>]*><a href="#ix-documark-1"></a>, <a href="#ix-documark-2"></a>, <a href="#ix-documark-3"></a></dd>},
+      result
     )
   end
 
@@ -952,11 +953,11 @@ class TagProcessorTest < Minitest::Test
       { content: "<p>#{content.strip}</p>", mode: :placeholder }
     end
     body = "@(test-unterm begin)\ncontent without closer"
-    out, _err = capture_io do
+    out, err = capture_io do
       result = Documark::TagProcessor.process(body)
       assert_includes result, 'content without closer'
     end
-    assert_match(/was never closed/, out + _err)
+    assert_match(/was never closed/, out + err)
   ensure
     Documark::Directives.instance_variable_get(:@handlers).delete('test-unterm')
     Documark::Plugins.instance_variable_get(:@features).delete('test-unterm')

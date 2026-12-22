@@ -86,6 +86,7 @@ module Documark
     # an install-friendly message if not found; otherwise returns silently.
     def _require_weasyprint!
       system('weasyprint --version', out: File::NULL, err: File::NULL)
+      # rubocop:disable-next Style/SpecialGlobalVars
       return if $?.success?
 
       raise StandardError,

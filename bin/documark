@@ -19,12 +19,15 @@ require_relative '../lib/documark/render_pdf'
 require_relative '../lib/documark/plugins'
 require_relative '../lib/documark/container'
 
+# The CLI exposes these helpers to its top-level action methods.
+# rubocop:disable Style/MixinUsage
 extend Documark::Runtime
 extend Documark::Parser
 extend Documark::Config
 extend Documark::ExportClean
 extend Documark::RenderHtml
 extend Documark::RenderPdf
+# rubocop:enable Style/MixinUsage
 
 Documark::Targets.register('html',     feature: 'html')     { |ctx| write_page(ctx['output'], ctx['page']) }
 Documark::Targets.register('pdf',      feature: 'pdf')      { |ctx| render_pdf(ctx['page'], ctx['output'], ctx['layout'], ctx['base_url']) }
@@ -68,6 +71,8 @@ def require_options!(config, keys, action_name)
   end
 end
 
+# Coordinates document loading, feature checks, and rendering.
+# rubocop:disable-next Metrics/AbcSize
 def process_action(config)
   require_options!(config, %w[input output target], 'process')
 

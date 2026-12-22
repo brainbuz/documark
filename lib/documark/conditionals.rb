@@ -34,6 +34,7 @@ module Documark
 
     # Evaluate a condition string against the document data hash. Returns
     # true/false. Raises StandardError on a malformed condition.
+    # rubocop:disable-next Naming/PredicateMethod
     def evaluate(condition, data)
       cond = condition.to_s.strip
       raise StandardError, "malformed @( if ) condition: #{condition.inspect}" if cond.empty?
@@ -83,6 +84,7 @@ module Documark
     # nested ifs resolve naturally — and copies every other @( x begin )
     # block through verbatim (opener, raw content, terminator), interpreting
     # nothing inside it. Operates on chomped lines and rejoins with "\n".
+    # rubocop:disable-next Metrics/AbcSize, Metrics/BlockNesting
     def resolve(text, data)
       lines = text.lines(chomp: true)
       out   = []

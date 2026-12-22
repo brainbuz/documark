@@ -36,6 +36,7 @@ module Documark
 
     # A safe asset path is relative, /-separated, with no traversal, no empty
     # segments, no NUL, and no backslashes.
+    # rubocop:disable-next Metrics/CyclomaticComplexity
     def valid_asset_path?(path)
       return false unless path.is_a?(String)
       return false if path.empty?
@@ -205,8 +206,14 @@ module Documark
         layout['style'].to_s.scan(URL_RE) { |(ref)| add_ref(ref, base_dir, from_dir: base_dir, into: found) }
       end
 
-      # One recursion level: scan discovered .css files for their own url() refs,
-      # resolved relative to each css file's own directory.
+      discover_css_assets(found, base_dir)
+      found.keys.sort
+    end
+
+    # Scan one level of CSS references, relative to each stylesheet.
+    def discover_css_assets(found, base_dir)
+      # Snapshot keys because add_ref may add new entries during the scan.
+      # rubocop:disable-next Style/HashEachMethods
       found.keys.each do |rel|
         next unless rel.downcase.end_with?('.css')
 
@@ -216,8 +223,6 @@ module Documark
         css_dir = File.dirname(css_abs)
         File.read(css_abs).scan(URL_RE) { |(ref)| add_ref(ref, base_dir, from_dir: css_dir, into: found) }
       end
-
-      found.keys.sort
     end
 
     # Resolve a single reference relative to from_dir, re-relativize it to

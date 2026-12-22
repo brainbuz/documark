@@ -49,3 +49,19 @@ Metrics/CyclomaticComplexity:
 
 Metrics/PerceivedComplexity:
   Enabled: false
+
+Metrics/ClassLength:
+  Exclude:
+    - '**/test/**/*'
+
+Metrics/ModuleLength:
+  Max: 200
+
+Metrics/BlockLength:
+  Exclude:
+    - 'Rakefile'
+    - 'bin/documark'
+    - 'lib/documark/plugins.rb'
+
+Gemspec/DevelopmentDependencies:
+  Enabled: false

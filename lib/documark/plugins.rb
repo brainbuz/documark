@@ -99,6 +99,7 @@ require_relative 'include'
 require_relative 'targets'
 require_relative 'conditionals'
 
+# rubocop:disable-next Style/OneClassPerFile
 module Documark
   module Plugins
     # Yields from Plugins.register so a plugin can declare its capabilities
@@ -137,6 +138,7 @@ module Documark
 end
 
 # ── Built-in feature registrations ────────────────────────────────────────────
+# rubocop:disable-next Style/OneClassPerFile
 module Documark
   # Registers the built-in features and their capabilities.
   module Plugins

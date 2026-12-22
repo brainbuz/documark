@@ -129,6 +129,7 @@ module Documark
       input
     end
 
+    # rubocop:disable-next Naming/PredicateMethod
     def ensure_parent_directory(path)
       directory = File.dirname(path)
       return true if Dir.exist?(directory)
