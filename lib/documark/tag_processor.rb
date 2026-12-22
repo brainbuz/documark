@@ -477,26 +477,24 @@ module Documark
           )
         end
 
-        if result.include?('@#') || result.include?('@(#')
-          # Full form @(# term) — empty anchor at this point with the term
-          # registered. Never wraps. Run before the shorthand so the @#
-          # inside @(# ... ) isn't consumed by the shorthand regex below.
-          result = result.gsub(INDEX_FULL_RE) do
-            term = Regexp.last_match(1).strip
-            _emit_index_entry(term)
-          end
-
-          # Shorthand @# word — wraps the word; word IS the term. Word
-          # is letters-only by INDEX_SHORTHAND_RE, so trailing punctuation
-          # stays in the surrounding prose unwrapped.
-          result = result.gsub(INDEX_SHORTHAND_RE) do
-            word = Regexp.last_match(1)
-            _emit_index_entry(word, word)
-          end
-        end
+        result = _inline_index_entries(result) if result.include?('@#') || result.include?('@(#')
 
         # Restore escaped @-sigils (backslash consumed, bare @ remains).
         result.gsub(ESCAPE_SENTINEL, '@')
+      end
+
+      def _inline_index_entries(text)
+        # Process the full form first so the shorthand cannot consume it.
+        text = text.gsub(INDEX_FULL_RE) do
+          term = Regexp.last_match(1).strip
+          _emit_index_entry(term)
+        end
+
+        # Shorthand wraps the word and leaves trailing punctuation outside.
+        text.gsub(INDEX_SHORTHAND_RE) do
+          word = Regexp.last_match(1)
+          _emit_index_entry(word, word)
+        end
       end
 
       # Apply a single inline-form regex sweep, wrapping each match in

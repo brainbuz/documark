@@ -87,28 +87,7 @@ def process_action(config)
 
   layout['container_class'] = '' if %w[pdf epub].include?(config['target'])
 
-  if config["verbose"]
-    puts "--- Header ---"
-    pp header
-    puts "--- Front Matter (#{doc["body"].bytesize} body bytes) ---"
-    pp data
-    puts "--- Config ---"
-    pp config
-    puts "--- Features ---"
-    Documark::Plugins.features.each do |name, meta|
-      parts = []
-      if (exts = Documark::Include.exts_for(name))
-        parts << "include-type '#{name}'#{exts.empty? ? '' : " (#{exts.join(', ')})"}"
-      end
-      if Documark::Directives.lookup(name)
-        kind = Documark::Directives.kind_for(name)
-        parts << "directive '#{name}' (#{kind})"
-      end
-      parts << "target '#{name}'" if Documark::Targets.lookup(name)
-      origin = meta[:plugin] || 'unknown'
-      puts "  '#{name}' [#{origin}]#{parts.empty? ? '' : " — #{parts.join(', ')}"}"
-    end
-  end
+  print_verbose_process_info(config, header, doc, data) if config["verbose"]
 
   target       = config['target']
   tmp_asset_dir = extract_assets_for_render(config, doc, layout_assets, target)
@@ -123,6 +102,29 @@ def process_action(config)
     ordie { handler.call(ctx) }
   ensure
     FileUtils.remove_entry(tmp_asset_dir) if tmp_asset_dir && File.directory?(tmp_asset_dir)
+  end
+end
+
+def print_verbose_process_info(config, header, doc, data)
+  puts "--- Header ---"
+  pp header
+  puts "--- Front Matter (#{doc["body"].bytesize} body bytes) ---"
+  pp data
+  puts "--- Config ---"
+  pp config
+  puts "--- Features ---"
+  Documark::Plugins.features.each do |name, meta|
+    parts = []
+    if (exts = Documark::Include.exts_for(name))
+      parts << "include-type '#{name}'#{exts.empty? ? '' : " (#{exts.join(', ')})"}"
+    end
+    if Documark::Directives.lookup(name)
+      kind = Documark::Directives.kind_for(name)
+      parts << "directive '#{name}' (#{kind})"
+    end
+    parts << "target '#{name}'" if Documark::Targets.lookup(name)
+    origin = meta[:plugin] || 'unknown'
+    puts "  '#{name}' [#{origin}]#{parts.empty? ? '' : " — #{parts.join(', ')}"}"
   end
 end
 
