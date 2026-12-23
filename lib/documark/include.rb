@@ -50,13 +50,15 @@ module Documark
       end
 
       key = type.to_s
-      @handlers[key] = { handler: handler, feature: feature && feature.to_s, exts: extensions.map(&:downcase) } # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
+      @handlers[key] = {
+        'handler' => handler, 'feature' => feature && feature.to_s, 'exts' => extensions.map(&:downcase)
+      }
       extensions.each { |ext| @exts[ext.downcase] = key }
     end
 
     def lookup_type(name)
       entry = @handlers[name.to_s]
-      entry && entry[:handler] # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
+      entry && entry['handler']
     end
 
     def lookup_by_ext(ext)
@@ -65,12 +67,12 @@ module Documark
 
     def feature_for(name)
       entry = @handlers[name.to_s]
-      entry && entry[:feature] # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
+      entry && entry['feature']
     end
 
     def exts_for(name)
       entry = @handlers[name.to_s]
-      entry && entry[:exts] # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
+      entry && entry['exts']
     end
 
     def registered

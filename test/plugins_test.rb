@@ -7,10 +7,21 @@ class PluginsTest < Minitest::Test
   # ─── Feature name validation ────────────────────────────────────────────────
 
   def test_register_feature_accepts_valid_names
-    Documark::Plugins.register_feature('test-valid-1', plugin: 'test')
+    Documark::Plugins.register_feature('test-valid-1', description: 'Test feature', plugin: 'test')
     assert Documark::Plugins.feature?('test-valid-1')
+    assert_equal({ 'description' => 'Test feature', 'plugin' => 'test' },
+                 Documark::Plugins.features['test-valid-1'])
   ensure
-    Documark::Plugins.features.delete('test-valid-1')
+    Documark::Plugins.instance_variable_get(:@features).delete('test-valid-1')
+  end
+
+  def test_reregister_feature_reports_previous_plugin
+    Documark::Plugins.register_feature('test-reregister', plugin: 'first')
+    _out, err = capture_io { Documark::Plugins.register_feature('test-reregister', plugin: 'second') }
+    assert_match(/was 'first', now 'second'/, err)
+    assert_equal 'second', Documark::Plugins.features['test-reregister']['plugin']
+  ensure
+    Documark::Plugins.instance_variable_get(:@features).delete('test-reregister')
   end
 
   def test_register_feature_rejects_invalid_names

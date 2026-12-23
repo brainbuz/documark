@@ -45,6 +45,9 @@ end
 
 The block receives a `FeatureBuilder` (`f`) with three methods.
 
+`Documark::Plugins.features` returns a hash keyed by feature name. Each feature's
+metadata uses the string keys `'description'` and `'plugin'`.
+
 ### `f.register_directive 'name', form: :either { |args, content, ctx| ... }`
 
 Register a handler for `@( name args )` or `@( name args begin ) ... @( end )`. The same method covers both forms; `content` is the block text (for block form) or `nil` (for single-line form).

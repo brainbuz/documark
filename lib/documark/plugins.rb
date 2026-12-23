@@ -66,9 +66,9 @@ module Documark
 
       key = name.to_s
       if @features.key?(key)
-        warn "documark: feature '#{key}' is being re-registered (was '#{@features[key][:plugin]}', now '#{plugin}')" # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
+        warn "documark: feature '#{key}' is being re-registered (was '#{@features[key]['plugin']}', now '#{plugin}')"
       end
-      @features[key] = { description: description, plugin: plugin && plugin.to_s } # rubocop:disable Documark/RequireStringHashKeys -- feature registry uses symbol-key metadata
+      @features[key] = { 'description' => description, 'plugin' => plugin && plugin.to_s }
     end
 
     def feature?(name)

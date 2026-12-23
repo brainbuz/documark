@@ -29,6 +29,8 @@ options["target"] = "html"
 title = data["title"]
 ```
 
+Feature registry metadata also uses string keys, such as `metadata['plugin']` and `metadata['description']`.
+
 Keep the key type consistent with an existing interface. Ruby keyword arguments and established internal APIs that use symbol keys, such as directive result hashes (`{ content: html, mode: :placeholder }`), retain their symbol keys. A string key and a symbol key are different keys; switching between them can break a caller.
 
 RuboCop's `Style/StringHashKeys` cop is disabled because it pushes code toward symbol keys. The project-local `Documark/RequireStringHashKeys` cop reports symbol keys in hash literals and symbol-key hash access. For an intentional symbol-key API, add an inline `# rubocop:disable Documark/RequireStringHashKeys` with a reason.
@@ -48,4 +50,6 @@ bundle exec rake test
 bundle exec rubocop
 ```
 
-The current RuboCop configuration reports existing offenses; running it shows whether a change adds new ones. Review any suggested autocorrection before applying it.
+## Pull Requests
+
+RuboCop runs as a separate pull request check, outside the test suite. If cops fail, it is necessary to resolve them, if following the recommendation doesn't improve code or is problematic or incorrect disable it with '# rubocop:disable-next <copname>', or at the beginning of file with '# rubocop:disable' after string_literals. A suggestion to globally disable a rubocop rule should be opened as an issue.
