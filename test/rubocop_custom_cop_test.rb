@@ -20,7 +20,7 @@ class RubocopCustomCopTest < Minitest::Test
     source = <<~RUBY
       # frozen_string_literal: true
 
-      { content: 'html' } # rubocop:disable Documark/RequireStringHashKeys -- directive result API
+      Rake::Task[:test] # rubocop:disable Documark/RequireStringHashKeys -- Rake task lookup uses symbols
     RUBY
     stdout, stderr, status = run_rubocop(source)
 

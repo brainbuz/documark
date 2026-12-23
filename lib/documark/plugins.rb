@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# rubocop:disable Style/OneClassPerFile -- Plugin setup reopens the module after loading registry dependencies.
+
 module Documark
   # Plugin discovery and feature registry.
   #
@@ -12,7 +14,7 @@ module Documark
   #
   #   Documark::Plugins.register('myfeature', plugin: 'myfeature') do |f|
   #     f.register_directive 'mything' do |args, content, ctx|
-  #       { content: '...', mode: :placeholder }
+  #       { 'content' => '...', 'mode' => :placeholder }
   #     end
   #   end
   #
@@ -99,7 +101,6 @@ require_relative 'include'
 require_relative 'targets'
 require_relative 'conditionals'
 
-# rubocop:disable-next Style/OneClassPerFile
 module Documark
   module Plugins
     # Yields from Plugins.register so a plugin can declare its capabilities
@@ -110,7 +111,7 @@ module Documark
       end
 
       # Register an @() directive handler.
-      # Handler signature: (args, content, ctx) -> { content:, mode: } or nil
+      # Handler signature: (args, content, ctx) -> { 'content' => content, 'mode' => mode } or nil
       #   args    — string between name and ')' or 'begin )', stripped, may be ''
       #   content — String for block form; nil for inline form
       #   ctx     — preprocessor instance (ctx.data, ctx._placeholder, ctx.base_path)
@@ -124,7 +125,7 @@ module Documark
       end
 
       # Contribute a file converter to the include directive.
-      # Handler signature: (content, args, ctx) -> { content:, mode: }.
+      # Handler signature: (content, args, ctx) -> { 'content' => content, 'mode' => mode }.
       def extends_include(type:, extensions: [], &handler)
         Include.register_type(type, feature: @feature, extensions: extensions, &handler)
       end
@@ -138,7 +139,6 @@ module Documark
 end
 
 # ── Built-in feature registrations ────────────────────────────────────────────
-# rubocop:disable-next Style/OneClassPerFile
 module Documark
   # Registers the built-in features and their capabilities.
   module Plugins
@@ -182,16 +182,16 @@ module Documark
 
       # Built-in include type handlers.
       f.extends_include(type: 'markdown', extensions: %w[.md .markdown]) do |content, _args, _ctx|
-        { content: content, mode: :passthrough } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
+        { 'content' => content, 'mode' => :passthrough }
       end
 
       f.extends_include(type: 'html', extensions: %w[.html]) do |content, _args, _ctx|
-        { content: content, mode: :placeholder } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
+        { 'content' => content, 'mode' => :placeholder }
       end
 
       f.extends_include(type: 'text', extensions: []) do |content, _args, _ctx|
         fenced = "```\n#{content.chomp}\n```"
-        { content: fenced, mode: :passthrough } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
+        { 'content' => fenced, 'mode' => :passthrough }
       end
     end
 
@@ -214,7 +214,7 @@ module Documark
         keep = Documark::Conditionals.evaluate(args, ctx.data)
         true_lines, else_lines = Documark::Conditionals.split_branches(content.lines(chomp: true))
         chosen = keep ? true_lines : else_lines
-        chosen.empty? ? nil : { content: chosen.join("\n"), mode: :passthrough } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
+        chosen.empty? ? nil : { 'content' => chosen.join("\n"), 'mode' => :passthrough }
       end
     end
 
@@ -246,3 +246,5 @@ module Documark
     register('container', plugin: 'core', description: 'packed document container (.dmc/.dms)')
   end
 end
+
+# rubocop:enable Style/OneClassPerFile

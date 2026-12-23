@@ -11,7 +11,7 @@ module Documark
   #
   # A converter block has the signature:
   #
-  #   |content, args, ctx| -> { content: String, mode: :placeholder | :passthrough }
+  #   |content, args, ctx| -> { 'content' => String, 'mode' => :placeholder | :passthrough }
   #
   #   content — full text of the included file (String)
   #   args    — raw argument string from @( include args... ) after the

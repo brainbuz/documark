@@ -48,11 +48,11 @@ end
 Documark::Plugins.register('asciidoc', plugin: 'asciidoc',
                                        description: 'AsciiDoc includes and inline blocks via Asciidoctor') do |f|
   f.extends_include type: 'asciidoc', extensions: %w[.adoc .asciidoc] do |content, _args, _ctx|
-    { content: Documark::Plugin::Asciidoc.convert(content), mode: :placeholder } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
+    { 'content' => Documark::Plugin::Asciidoc.convert(content), 'mode' => :placeholder }
   end
 
   f.register_directive 'asciidoc', form: :block do |_args, content, _ctx|
-    { content: Documark::Plugin::Asciidoc.convert(content), mode: :placeholder } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
+    { 'content' => Documark::Plugin::Asciidoc.convert(content), 'mode' => :placeholder }
   end
 end
 
@@ -60,6 +60,6 @@ end
 Documark::Plugins.register('talltable', plugin: 'asciidoc',
                                         description: 'AsciiDoc block directive for tall/complex tables') do |f|
   f.register_directive 'talltable', form: :block do |_args, content, _ctx|
-    { content: Documark::Plugin::Asciidoc.convert(content), mode: :placeholder } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
+    { 'content' => Documark::Plugin::Asciidoc.convert(content), 'mode' => :placeholder }
   end
 end

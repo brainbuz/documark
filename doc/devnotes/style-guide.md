@@ -31,7 +31,7 @@ title = data["title"]
 
 Feature registry metadata also uses string keys, such as `metadata['plugin']` and `metadata['description']`.
 
-Keep the key type consistent with an existing interface. Ruby keyword arguments and established internal APIs that use symbol keys, such as directive result hashes (`{ content: html, mode: :placeholder }`), retain their symbol keys. A string key and a symbol key are different keys; switching between them can break a caller.
+Use string keys for directive result hashes, such as `{ 'content' => html, 'mode' => :placeholder }`. Ruby keyword arguments and external APIs that require symbol keys are exceptions. A string key and a symbol key are different keys; switching between them can break a caller.
 
 RuboCop's `Style/StringHashKeys` cop is disabled because it pushes code toward symbol keys. The project-local `Documark/RequireStringHashKeys` cop reports symbol keys in hash literals and symbol-key hash access. For an intentional symbol-key API, add an inline `# rubocop:disable Documark/RequireStringHashKeys` with a reason.
 

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# rubocop:disable Metrics/AbcSize -- Directive processing coordinates multiple parsing and rendering steps.
+
 require_relative 'conditionals'
 
 module Documark
@@ -177,7 +179,6 @@ module Documark
       # title, dl, dt, dd} keys; user-supplied classes are appended to the
       # built-in ones.
       # Keep the index container and its class configuration together.
-      # rubocop:disable-next Metrics/AbcSize
       def _emit_index
         raise StandardError, "Multiple @(index) directives are not supported" if @index_emitted
 
@@ -293,7 +294,7 @@ module Documark
       end
 
       # Look up handler in Directives, collect content for block forms,
-      # invoke, and apply the returned {content:, mode:}. Returns the new
+      # invoke, and apply the returned content and mode. Returns the new
       # line index for the run loop to continue from.
       def _dispatch_directive(name, args, is_block, current_pos)
         handler = Documark::Directives.lookup(name)
@@ -321,7 +322,7 @@ module Documark
           # re-walked so nested directives inside it resolve. Splicing (as for
           # the inline form) would leave the original opener/end in the stream.
           if _passthrough?(result)
-            content = (result[:content] || result['content']).to_s # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
+            content = result['content'].to_s
             @lines[current_pos...next_pos] = content.lines(chomp: true)
             return current_pos
           end
@@ -336,11 +337,11 @@ module Documark
 
       # True when a handler result requests passthrough splicing.
       def _passthrough?(result)
-        result.is_a?(Hash) && (result[:mode] || result['mode']) == :passthrough # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
+        result.is_a?(Hash) && result['mode'] == :passthrough
       end
 
       # Apply a handler's return value. nil = handler did its own work.
-      # Otherwise expect { content:, mode: } and either wrap in a placeholder
+      # Otherwise expect a hash with 'content' and 'mode' keys and either wrap in a placeholder
       # or splice the content into the line stream.
       def _apply_handler_result(result, current_pos)
         return if result.nil?
@@ -349,8 +350,8 @@ module Documark
                 "directive handler must return nil or a Hash with :content and :mode"
         end
 
-        content = result[:content] || result['content'] # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
-        mode = result[:mode] || result['mode'] # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
+        content = result['content']
+        mode = result['mode']
         case mode
         when :placeholder
           @out << _placeholder(content.to_s.strip)
@@ -369,7 +370,6 @@ module Documark
       # content line so inline forms inside the block still get processed.
       # Returns the new index (one past the matched close, or end-of-input).
       # Both block modes share placeholder and position handling.
-      # rubocop:disable-next Metrics/AbcSize
       def _scan_block(start_index:, open_html:, close_html:, close_detector:)
         open_ph  = _placeholder(open_html)
         close_ph = _placeholder(close_html)
@@ -531,7 +531,7 @@ module Documark
       # @[]) are detected here; their content lines are passed through the
       # inline processor _inline so @<> and inline @{} spans get handled.
       # The ordered dispatch keeps tag precedence visible in one place.
-      # rubocop:disable-next Metrics/AbcSize, Metrics/CyclomaticComplexity
+      # rubocop:disable-next Metrics/CyclomaticComplexity
       def run
         i = 0
         while i < @lines.length
@@ -584,3 +584,5 @@ module Documark
     end
   end
 end
+
+# rubocop:enable Metrics/AbcSize

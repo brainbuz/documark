@@ -655,8 +655,8 @@ A document that uses `@( include 'foo.adoc' )` SHOULD declare `requires: [asciid
 
 Plugins extend Documark by registering capabilities. Each capability links back to a named feature so that loading the feature is sufficient to activate the capability. See `doc/plugin_authoring.md` for the practical authoring API.
 
-- **Directive** — handles a new `@(name args)` or `@(name args begin)...@(end)` form. The handler receives the args string, the block content (or nil), and a context object exposing preprocessor state. It returns `{ html:, mode: }` where mode is `:placeholder` (wrap in placeholder, invisible to Kramdown) or `:passthrough` (splice into the markdown stream).
-- **Include-type contribution** — extends the built-in `@( include )` directive with a converter for a new file type, optionally claiming file extensions for auto-detection. The converter receives the file content and returns the same `{ html:, mode: }` shape as a directive handler.
+- **Directive** — handles a new `@(name args)` or `@(name args begin)...@(end)` form. The handler receives the args string, the block content (or nil), and a context object exposing preprocessor state. It returns a hash with string keys `'content'` and `'mode'`; the mode is `:placeholder` (wrap in placeholder, invisible to Kramdown) or `:passthrough` (splice into the markdown stream).
+- **Include-type contribution** — extends the built-in `@( include )` directive with a converter for a new file type, optionally claiming file extensions for auto-detection. The converter receives the file content and returns the same hash shape as a directive handler.
 - **Output target** — handles a new `-t <name>` argument. Built-in targets register here too so that target validation is uniform.
 
 Capabilities not registered (and not built-in) result in a hard error at the point of use.

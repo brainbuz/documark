@@ -80,7 +80,7 @@ class PluginsTest < Minitest::Test
   def test_directives_register_and_lookup
     Documark::Plugins.register_feature('test-feat', plugin: 'test')
     Documark::Directives.register('test-bd', feature: 'test-feat', kind: :block) do |_a, c, _ctx|
-      { content: c, mode: :placeholder } # rubocop:disable Documark/RequireStringHashKeys -- directive result API uses symbol keys
+      { 'content' => c, 'mode' => :placeholder }
     end
     assert_includes Documark::Directives.registered, 'test-bd'
     assert_equal 'test-feat', Documark::Directives.feature_for('test-bd')
