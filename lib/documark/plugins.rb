@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# rubocop:disable Style/OneClassPerFile -- Plugin setup reopens the module after loading registry dependencies.
+
 module Documark
   # Plugin discovery and feature registry.
   #
@@ -12,7 +14,7 @@ module Documark
   #
   #   Documark::Plugins.register('myfeature', plugin: 'myfeature') do |f|
   #     f.register_directive 'mything' do |args, content, ctx|
-  #       { content: '...', mode: :placeholder }
+  #       { 'content' => '...', 'mode' => :placeholder }
   #     end
   #   end
   #
@@ -38,9 +40,9 @@ module Documark
           require path
         rescue LoadError, StandardError => e
           raise StandardError,
-                "documark: plugin '#{name}' failed to load (#{e.class}: #{e.message})\n" \
-                "  path: #{path}\n" \
-                "  install the plugin's third-party dependencies, or remove the plugin file."
+                "documark: plugin '#{name}' failed to load (#{e.class}: #{e.message})\n  " \
+                "path: #{path}\n  " \
+                "install the plugin's third-party dependencies, or remove the plugin file."
         end
         @loaded << name
         warn "documark: loaded plugin '#{name}'" if verbose
@@ -65,8 +67,10 @@ module Documark
       raise ArgumentError, "invalid feature name: #{name.inspect}" unless name.to_s.match?(FEATURE_NAME_RE)
 
       key = name.to_s
-      warn "documark: feature '#{key}' is being re-registered (was '#{@features[key][:plugin]}', now '#{plugin}')" if @features.key?(key)
-      @features[key] = { description: description, plugin: plugin && plugin.to_s }
+      if @features.key?(key)
+        warn "documark: feature '#{key}' is being re-registered (was '#{@features[key]['plugin']}', now '#{plugin}')"
+      end
+      @features[key] = { 'description' => description, 'plugin' => plugin && plugin.to_s }
     end
 
     def feature?(name)
@@ -85,9 +89,9 @@ module Documark
       return if missing.empty?
 
       raise StandardError,
-            "documark: required feature(s) not available: #{missing.map { |m| "'#{m}'" }.join(', ')}\n" \
-            "  required by: #{source}\n" \
-            "  install the providing plugin, or remove the requirement."
+            "documark: required feature(s) not available: #{missing.map { |m| "'#{m}'" }.join(', ')}\n  " \
+            "required by: #{source}\n  " \
+            "install the providing plugin, or remove the requirement."
     end
   end
 end
@@ -107,7 +111,7 @@ module Documark
       end
 
       # Register an @() directive handler.
-      # Handler signature: (args, content, ctx) -> { content:, mode: } or nil
+      # Handler signature: (args, content, ctx) -> { 'content' => content, 'mode' => mode } or nil
       #   args    — string between name and ')' or 'begin )', stripped, may be ''
       #   content — String for block form; nil for inline form
       #   ctx     — preprocessor instance (ctx.data, ctx._placeholder, ctx.base_path)
@@ -121,14 +125,14 @@ module Documark
       end
 
       # Contribute a file converter to the include directive.
-      # Handler signature: (content, args, ctx) -> { content:, mode: }.
+      # Handler signature: (content, args, ctx) -> { 'content' => content, 'mode' => mode }.
       def extends_include(type:, extensions: [], &handler)
         Include.register_type(type, feature: @feature, extensions: extensions, &handler)
       end
 
       # Register a new output target. Handler receives the render context.
-      def register_target(name, &handler)
-        Targets.register(name, feature: @feature, &handler)
+      def register_target(name, &)
+        Targets.register(name, feature: @feature, &)
       end
     end
   end
@@ -136,6 +140,7 @@ end
 
 # ── Built-in feature registrations ────────────────────────────────────────────
 module Documark
+  # Registers the built-in features and their capabilities.
   module Plugins
     # @( include 'path' [type] ) — built-in extensible directive.
     register('include', plugin: 'core', description: '@( include ) directive') do |f|
@@ -177,16 +182,16 @@ module Documark
 
       # Built-in include type handlers.
       f.extends_include(type: 'markdown', extensions: %w[.md .markdown]) do |content, _args, _ctx|
-        { content: content, mode: :passthrough }
+        { 'content' => content, 'mode' => :passthrough }
       end
 
       f.extends_include(type: 'html', extensions: %w[.html]) do |content, _args, _ctx|
-        { content: content, mode: :placeholder }
+        { 'content' => content, 'mode' => :placeholder }
       end
 
       f.extends_include(type: 'text', extensions: []) do |content, _args, _ctx|
         fenced = "```\n#{content.chomp}\n```"
-        { content: fenced, mode: :passthrough }
+        { 'content' => fenced, 'mode' => :passthrough }
       end
     end
 
@@ -209,7 +214,7 @@ module Documark
         keep = Documark::Conditionals.evaluate(args, ctx.data)
         true_lines, else_lines = Documark::Conditionals.split_branches(content.lines(chomp: true))
         chosen = keep ? true_lines : else_lines
-        chosen.empty? ? nil : { content: chosen.join("\n"), mode: :passthrough }
+        chosen.empty? ? nil : { 'content' => chosen.join("\n"), 'mode' => :passthrough }
       end
     end
 
@@ -241,3 +246,5 @@ module Documark
     register('container', plugin: 'core', description: 'packed document container (.dmc/.dms)')
   end
 end
+
+# rubocop:enable Style/OneClassPerFile

@@ -48,7 +48,7 @@ class TagProcessorTest < Minitest::Test
   def test_build_attrs_quoted_takes_precedence_over_unquoted
     result = Documark::TagProcessor.build_attrs('data-x="bar"')
     assert_includes result, 'data-x="bar"'
-    refute_includes result, '"'*3
+    refute_includes result, '"' * 3
   end
 
   # ---------------------------------------------------------------------------
@@ -71,7 +71,7 @@ class TagProcessorTest < Minitest::Test
     assert_includes result, '</div>'
     assert_includes result, 'Second block.'
     # Second block should NOT be inside the div
-    div_content = result[/<div[^>]*>(.*?)<\/div>/m, 1]
+    div_content = result[%r{<div[^>]*>(.*?)</div>}m, 1]
     refute_includes div_content.to_s, 'Second block.'
   end
 
@@ -447,7 +447,7 @@ class TagProcessorTest < Minitest::Test
     result = Documark::TagProcessor.process(body)
     assert_includes result, '<a id="ix-battle-of-lexington-and-concord-1"></a>'
     # "Lexington" stays as plain prose; not wrapped in any anchor.
-    refute_match(/<a id="ix-battle-of-lexington-[^"]*">Lexington<\/a>/, result)
+    refute_match(%r{<a id="ix-battle-of-lexington-[^"]*">Lexington</a>}, result)
     assert_includes result, 'Lexington started it all.'
   end
 
@@ -541,7 +541,7 @@ class TagProcessorTest < Minitest::Test
     body = "@[aside]\n\nThe @(# Battle of Lexington and Concord) Lexington started.\n\n@[/aside]"
     result = Documark::TagProcessor.process(body)
     assert_includes result, '<a id="ix-battle-of-lexington-and-concord-1"></a>'
-    refute_match(/<a id="ix-battle[^"]*">Lexington<\/a>/, result)
+    refute_match(%r{<a id="ix-battle[^"]*">Lexington</a>}, result)
     assert_includes result, 'Lexington started.'
   end
 
@@ -567,7 +567,7 @@ class TagProcessorTest < Minitest::Test
     # Only one <dt>Alpha</dt> despite two registrations.
     assert_equal 1, result.scan('<dt>Alpha</dt>').size
     # The single <dd> contains two anchor links, numbered 1 and 2.
-    assert_match(/<dd[^>]*><a href="#ix-alpha-1"><\/a>, <a href="#ix-alpha-2"><\/a><\/dd>/, result)
+    assert_match(%r{<dd[^>]*><a href="#ix-alpha-1"></a>, <a href="#ix-alpha-2"></a></dd>}, result)
   end
 
   def test_index_placement_sorts_terms_case_insensitively
@@ -691,7 +691,10 @@ class TagProcessorTest < Minitest::Test
     body = "@# Documark works. @# Documark, also works. @# Documark; again.\n\n@(index)"
     result = Documark::TagProcessor.process(body)
     assert_equal 1, result.scan('<dt>Documark</dt>').size
-    assert_match(/<dd[^>]*><a href="#ix-documark-1"><\/a>, <a href="#ix-documark-2"><\/a>, <a href="#ix-documark-3"><\/a><\/dd>/, result)
+    assert_match(
+      %r{<dd[^>]*><a href="#ix-documark-1"></a>, <a href="#ix-documark-2"></a>, <a href="#ix-documark-3"></a></dd>},
+      result
+    )
   end
 
   def test_shorthand_stops_at_hyphen
@@ -821,7 +824,6 @@ class TagProcessorTest < Minitest::Test
     assert_includes result, '<dt>IncludedTerm</dt>'
   end
 
-
   def test_include_surrounding_content_preserved
     body = "Before.\n\n@( include '#{FIXTURES}/include_markdown.md' )\n\nAfter."
     result = Documark::TagProcessor.process(body)
@@ -880,7 +882,7 @@ class TagProcessorTest < Minitest::Test
     require_relative '../lib/documark/plugins'
     Documark::Plugins.register_feature('test-xyz', plugin: 'test')
     Documark::Directives.register('test-xyz', feature: 'test-xyz', kind: :inline) do |_args, _content, _ctx|
-      { content: '<p>xyz handled</p>', mode: :placeholder }
+      { 'content' => '<p>xyz handled</p>', 'mode' => :placeholder }
     end
     body = "Before.\n\n@(test-xyz)\n\nAfter."
     result = Documark::TagProcessor.process(body)
@@ -905,7 +907,7 @@ class TagProcessorTest < Minitest::Test
     require_relative '../lib/documark/plugins'
     Documark::Plugins.register_feature('test-block', plugin: 'test')
     Documark::Directives.register('test-block', feature: 'test-block', kind: :block) do |_args, content, _ctx|
-      { content: "<section>#{content.strip}</section>", mode: :placeholder }
+      { 'content' => "<section>#{content.strip}</section>", 'mode' => :placeholder }
     end
     body = "@(test-block begin)\nraw content here\n@( end )"
     result = Documark::TagProcessor.process(body)
@@ -919,7 +921,7 @@ class TagProcessorTest < Minitest::Test
     require_relative '../lib/documark/plugins'
     Documark::Plugins.register_feature('test-multiline', plugin: 'test')
     Documark::Directives.register('test-multiline', feature: 'test-multiline', kind: :block) do |_args, content, _ctx|
-      { content: "<div>#{content}</div>", mode: :placeholder }
+      { 'content' => "<div>#{content}</div>", 'mode' => :placeholder }
     end
     body = "@(test-multiline begin)\nline one\nline two\nline three\n@( end )"
     result = Documark::TagProcessor.process(body)
@@ -948,14 +950,14 @@ class TagProcessorTest < Minitest::Test
     require_relative '../lib/documark/plugins'
     Documark::Plugins.register_feature('test-unterm', plugin: 'test')
     Documark::Directives.register('test-unterm', feature: 'test-unterm', kind: :block) do |_args, content, _ctx|
-      { content: "<p>#{content.strip}</p>", mode: :placeholder }
+      { 'content' => "<p>#{content.strip}</p>", 'mode' => :placeholder }
     end
     body = "@(test-unterm begin)\ncontent without closer"
-    out, _err = capture_io do
+    out, err = capture_io do
       result = Documark::TagProcessor.process(body)
       assert_includes result, 'content without closer'
     end
-    assert_match(/was never closed/, out + _err)
+    assert_match(/was never closed/, out + err)
   ensure
     Documark::Directives.instance_variable_get(:@handlers).delete('test-unterm')
     Documark::Plugins.instance_variable_get(:@features).delete('test-unterm')
@@ -1079,7 +1081,7 @@ class TagProcessorTest < Minitest::Test
     captured = nil
     Documark::Directives.register('test-depth', feature: 'test-depth', kind: :block) do |_args, content, _ctx|
       captured = content
-      { content: "<section>#{content}</section>", mode: :placeholder }
+      { 'content' => "<section>#{content}</section>", 'mode' => :placeholder }
     end
     body = "@(test-depth begin)\nouter line\n@( if x begin )\ninner\n@( end )\ntrailing\n@( end )"
     Documark::TagProcessor.process(body, { 'data' => { 'x' => true } })

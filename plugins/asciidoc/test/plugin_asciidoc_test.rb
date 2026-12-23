@@ -145,5 +145,4 @@ class PluginAsciidocTest < Minitest::Test
     assert_includes result, 'term1'
     assert_includes result, 'Definition of term one'
   end
-
 end

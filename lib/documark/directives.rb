@@ -8,7 +8,7 @@ module Documark
   #
   # Handler signature:
   #
-  #   |args, content, ctx| -> { content: String, mode: :placeholder | :passthrough }
+  #   |args, content, ctx| -> { 'content' => String, 'mode' => :placeholder | :passthrough }
   #
   #   args    — raw String between directive name and ')' or 'begin )'
   #             (stripped; may be empty). Handlers parse args themselves.
@@ -20,9 +20,9 @@ module Documark
   #
   # Return value controls dispatch:
   #
-  #   { content: '...', mode: :placeholder } — wrap content in a placeholder
+  #   { 'content' => '...', 'mode' => :placeholder } — wrap content in a placeholder
   #                                            (invisible to Kramdown)
-  #   { content: '...', mode: :passthrough } — splice content into the line
+  #   { 'content' => '...', 'mode' => :passthrough } — splice content into the line
   #                                            stream so Kramdown processes it
   #   nil                                 — handler wrote directly to ctx
   #                                         (advanced; used by toc/index)
@@ -52,25 +52,25 @@ module Documark
       end
 
       @handlers[name.to_s] = {
-        handler: handler,
-        feature: feature && feature.to_s,
-        kind:    kind
+        'handler' => handler,
+        'feature' => feature && feature.to_s,
+        'kind' => kind
       }
     end
 
     def lookup(name)
       entry = @handlers[name.to_s]
-      entry && entry[:handler]
+      entry && entry['handler']
     end
 
     def kind_for(name)
       entry = @handlers[name.to_s]
-      entry && entry[:kind]
+      entry && entry['kind']
     end
 
     def feature_for(name)
       entry = @handlers[name.to_s]
-      entry && entry[:feature]
+      entry && entry['feature']
     end
 
     def registered

@@ -5,6 +5,7 @@ require 'zlib'
 require 'stringio'
 require 'fileutils'
 require 'pathname'
+require 'tempfile'
 require_relative 'runtime'
 require_relative 'parser'
 require_relative 'include'
@@ -24,28 +25,53 @@ module Documark
   # Text sections stay plain; only the assets are archived.
   #
   # Path handling is deliberately strict: every relative path packed or
-  # unpacked must pass valid_asset_path?, which is the security boundary
-  # against path-traversal and absolute-path writes.
+  # unpacked must pass valid_asset_path?, and filesystem symlinks may not
+  # redirect reads outside the source tree or writes outside the destination.
   module Container
     module_function
+
     extend Documark::Runtime
 
     # ── Path validation (security boundary) ──────────────────────────────────
 
     # A safe asset path is relative, /-separated, with no traversal, no empty
     # segments, no NUL, and no backslashes.
+    # rubocop:disable-next Metrics/CyclomaticComplexity
     def valid_asset_path?(path)
       return false unless path.is_a?(String)
       return false if path.empty?
       return false if path.include?("\0")
       return false if path.include?("\\")
       return false if path.start_with?('/')
+      return false if path.match?(/\A[A-Za-z]:/)
 
       # Keep trailing empty segments so "a//b" and "a/" are rejected.
       segments = path.split('/', -1)
       return false if segments.empty?
 
       segments.all? { |seg| !seg.empty? && seg != '.' && seg != '..' }
+    end
+
+    # Return true only for a regular file reached without traversing symlinks
+    # below base_dir. This is used both while discovering assets and again at
+    # the public encode_assets boundary.
+    def safe_source_asset?(base_dir, relpath)
+      return false unless valid_asset_path?(relpath)
+
+      current = File.realpath(base_dir)
+      segments = relpath.split('/')
+      segments.each_with_index do |segment, index|
+        current = File.join(current, segment)
+        stat = File.lstat(current)
+        return false if stat.symlink?
+
+        last = index == segments.length - 1
+        return false unless last ? stat.file? : stat.directory?
+      end
+
+      true
+    rescue SystemCallError
+      false
     end
 
     # ── Encode / decode ───────────────────────────────────────────────────────
@@ -56,6 +82,9 @@ module Documark
       Gem::Package::TarWriter.new(tar_io) do |tar|
         relpaths.each do |relpath|
           raise StandardError, "documark: invalid asset path: #{relpath.inspect}" unless valid_asset_path?(relpath)
+          unless safe_source_asset?(base_dir, relpath)
+            raise StandardError, "documark: unsafe asset source (symlink or non-file): #{relpath.inspect}"
+          end
 
           data = File.binread(File.join(base_dir, relpath))
           tar.add_file(relpath, 0o644) { |io| io.write(data) }
@@ -75,23 +104,71 @@ module Documark
     end
 
     # Unpack a (possibly line-wrapped) base64 assets archive into dest_dir.
-    # Never writes outside dest_dir; rejects any unsafe or non-file entry.
+    # Rejects unsafe archive paths and symlinked destination components. Files
+    # are replaced atomically so an existing hard link cannot redirect writes.
     def decode_assets(base64_string, dest_dir)
       raw = base64_string.to_s.gsub(/\s+/, '').unpack1('m')
       tar_bytes = Zlib::GzipReader.new(StringIO.new(raw)).read
+      FileUtils.mkdir_p(dest_dir)
+      dest_root = File.realpath(dest_dir)
 
       Gem::Package::TarReader.new(StringIO.new(tar_bytes)) do |tar|
         tar.each do |entry|
+          name = entry.full_name
+          path = entry.directory? ? name.delete_suffix('/') : name
+          raise StandardError, "documark: unsafe path in assets archive: #{name}" unless valid_asset_path?(path)
           next if entry.directory?
 
-          name = entry.full_name
-          raise StandardError, "documark: unsafe path in assets archive: #{name}" unless valid_asset_path?(name)
           raise StandardError, "documark: non-file entry in assets archive: #{name}" unless entry.file?
 
-          dest = File.join(dest_dir, name)
-          FileUtils.mkdir_p(File.dirname(dest))
-          File.binwrite(dest, entry.read)
+          write_extracted_file(dest_root, path, entry.read)
         end
+      end
+    end
+
+    # Create each parent directory one component at a time, refusing existing
+    # symlinks and non-directories. This keeps archive-controlled components
+    # inside the canonical extraction root.
+    def safe_asset_parent_dir(dest_root, relpath)
+      current = dest_root
+      relpath.split('/')[0...-1].each do |segment|
+        current = File.join(current, segment)
+        begin
+          Dir.mkdir(current)
+        rescue Errno::EEXIST
+          # The existing component is checked below.
+        end
+
+        stat = File.lstat(current)
+        unless stat.directory? && !stat.symlink?
+          raise StandardError, "documark: unsafe destination path component: #{current}"
+        end
+      end
+      current
+    end
+
+    # Write by creating a temporary file in the checked parent and renaming it
+    # into place. Final symlinks are rejected, and rename replaces a hard link
+    # rather than following it. Use this for assets and the unpacked document.
+    def write_extracted_file(dest_root, relpath, data)
+      raise StandardError, "documark: unsafe destination path: #{relpath.inspect}" unless valid_asset_path?(relpath)
+
+      parent = safe_asset_parent_dir(dest_root, relpath)
+      dest = File.join(parent, File.basename(relpath))
+
+      begin
+        stat = File.lstat(dest)
+        raise StandardError, "documark: unsafe destination file: #{dest}" unless stat.file? && !stat.symlink?
+      rescue Errno::ENOENT
+        # The destination does not exist yet.
+      end
+
+      Tempfile.create(['.documark-unpack-', '.tmp'], parent) do |tempfile|
+        tempfile.binmode
+        tempfile.write(data)
+        tempfile.flush
+        tempfile.chmod(0o644)
+        File.rename(tempfile.path, dest)
       end
     end
 
@@ -100,7 +177,7 @@ module Documark
     URL_RE           = /url\(\s*['"]?([^'")]+)['"]?\s*\)/i
     IMAGE_RE         = /!\[[^\]]*\]\(\s*([^)\s]+)/
     INCLUDE_RE       = /@\(\s*include\s+([^)]*)\)/
-    SCHEME_RE        = %r{\A[a-z][a-z0-9+.-]*:}i
+    SCHEME_RE        = /\A[a-z][a-z0-9+.-]*:/i
 
     # Discover every local supporting file referenced by a document (or layout).
     #
@@ -129,8 +206,14 @@ module Documark
         layout['style'].to_s.scan(URL_RE) { |(ref)| add_ref(ref, base_dir, from_dir: base_dir, into: found) }
       end
 
-      # One recursion level: scan discovered .css files for their own url() refs,
-      # resolved relative to each css file's own directory.
+      discover_css_assets(found, base_dir)
+      found.keys.sort
+    end
+
+    # Scan one level of CSS references, relative to each stylesheet.
+    def discover_css_assets(found, base_dir)
+      # Snapshot keys because add_ref may add new entries during the scan.
+      # rubocop:disable-next Style/HashEachMethods
       found.keys.each do |rel|
         next unless rel.downcase.end_with?('.css')
 
@@ -140,8 +223,6 @@ module Documark
         css_dir = File.dirname(css_abs)
         File.read(css_abs).scan(URL_RE) { |(ref)| add_ref(ref, base_dir, from_dir: css_dir, into: found) }
       end
-
-      found.keys.sort
     end
 
     # Resolve a single reference relative to from_dir, re-relativize it to
@@ -167,6 +248,11 @@ module Documark
 
       unless File.file?(File.join(base_dir, rel))
         warn "documark: skipping missing asset: #{rel}"
+        return
+      end
+
+      unless safe_source_asset?(base_dir, rel)
+        warn "documark: skipping unsafe asset reference through symlink: #{rel}"
         return
       end
 
@@ -221,9 +307,8 @@ module Documark
       type    = sections['header_directive'] && sections['header_directive']['type']
       ext     = type == 'layout' ? '.dml' : '.dm'
       outname = File.basename(input_path, File.extname(input_path)) + ext
-      File.write(File.join(dest_dir, outname), document)
-
       decode_assets(sections['assets'], dest_dir)
+      write_extracted_file(File.realpath(dest_dir), outname, document)
     end
   end
 end

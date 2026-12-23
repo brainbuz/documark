@@ -4,8 +4,10 @@ require 'psych'
 require_relative 'runtime'
 
 module Documark
+  # Parses Documark documents and layout sections.
   module Parser
     module_function
+
     extend Documark::Runtime
 
     def read_header(content)
@@ -55,13 +57,23 @@ module Documark
     end
 
     def parse_data_section(content)
-      return nil if content.nil? || content.strip.empty?
-      data = Psych.safe_load(content, aliases: false)
-      return data unless data.is_a?(Hash)
+      return nil if content.nil?
+
+      data = parse_yaml_mapping(content, 'Data block')
 
       # lang is an alias of language
       data['language'] ||= data['lang'] if data.key?('lang')
       data
+    end
+
+    def parse_yaml_mapping(content, section_name)
+      data = Psych.safe_load(content, aliases: false)
+      raise StandardError, "#{section_name} must be a mapping" unless data.is_a?(Hash)
+
+      data
+    rescue Psych::Exception => e
+      detail = e.message.lines.first.to_s.strip
+      raise StandardError, "Invalid YAML in #{section_name.downcase}: #{detail}"
     end
 
     def parse_layout_section(content)
@@ -82,8 +94,7 @@ module Documark
       raise StandardError, "Unterminated layout front matter block" if i >= lines.length
 
       i += 1
-      front_matter = parse_data_section(front_matter_lines.join) || {}
-      raise StandardError, "Layout front matter must be a mapping" unless front_matter.is_a?(Hash)
+      front_matter = parse_yaml_mapping(front_matter_lines.join, 'Layout front matter')
 
       front_matter["style"] = (lines[i..] || []).join
       front_matter
@@ -105,6 +116,7 @@ module Documark
       end
 
       raise StandardError, "Unterminated #{section_name} block" if index >= lines.length
+
       [section_lines.join, index + 1]
     end
 
@@ -127,32 +139,31 @@ module Documark
       # Scan for a top-level `!! assets` section; it must be the last section
       # in the file. Everything before it is body; the archive is captured
       # verbatim and nothing but blank lines may follow its `!! end`.
-      rest = lines[i..] || []
-      assets_idx = rest.find_index do |line|
-        header_line = parse_header(line)
-        header_line && header_line["context"] == "assets"
-      end
-
-      if assets_idx.nil?
-        assets = nil
-        body_lines = rest
-      else
-        body_lines = rest[0...assets_idx]
-        assets, after = extract_named_section(rest, assets_idx, "assets")
-        trailing = rest[after..] || []
-        unless trailing.all? { |line| line.strip.empty? }
-          raise StandardError, "content after !! assets section is not allowed"
-        end
-      end
+      body, assets = extract_body_and_assets(lines[i..] || [])
 
       {
         "header" => header,
         "header_directive" => directive,
         "data" => data,
         "layout" => layout,
-        "body" => body_lines.join,
+        "body" => body,
         "assets" => assets
       }
+    end
+
+    def extract_body_and_assets(lines)
+      assets_idx = lines.find_index do |line|
+        header_line = parse_header(line)
+        header_line && header_line["context"] == "assets"
+      end
+      return [lines.join, nil] if assets_idx.nil?
+
+      assets, after = extract_named_section(lines, assets_idx, "assets")
+      unless (lines[after..] || []).all? { |line| line.strip.empty? }
+        raise StandardError, "content after !! assets section is not allowed"
+      end
+
+      [lines[0...assets_idx].join, assets]
     end
 
     # Resolve the layout for a document and return both the parsed layout and
@@ -167,9 +178,7 @@ module Documark
     # default.dml; that file is split into sections so a stationery (.dms)
     # layout file's own `!! assets` section rides along.
     def read_layout(doc, config = {})
-      if doc["layout"]
-        return { "layout" => parse_layout_section(doc["layout"]), "assets" => nil }
-      end
+      return { "layout" => parse_layout_section(doc["layout"]), "assets" => nil } if doc["layout"]
 
       layout_path = config['layout'] || config['default_layout'] || File.expand_path('default.dml', __dir__)
       dml = ordie { File.read(layout_path) }

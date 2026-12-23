@@ -34,7 +34,7 @@ class DocumarkContainerTest < Minitest::Test
       relpaths = ['readme.txt', 'blob.bin', 'nested/deep/data.dat']
       encoded = Documark::Container.encode_assets(relpaths, src)
 
-      assert_match(/\A[A-Za-z0-9+\/=\n]+\z/, encoded, 'encoded output should be pure base64 + newlines')
+      assert_match(%r{\A[A-Za-z0-9+/=\n]+\z}, encoded, 'encoded output should be pure base64 + newlines')
 
       Dir.mktmpdir('documark-container-dest') do |dest|
         Documark::Container.decode_assets(encoded, dest)
@@ -60,9 +60,9 @@ class DocumarkContainerTest < Minitest::Test
 
   # Build a gzipped tar directly so we can smuggle a hostile entry name past
   # the encode-side validation and prove decode rejects it.
-  def gzip_tar
+  def gzip_tar(&)
     tar_io = StringIO.new
-    Gem::Package::TarWriter.new(tar_io) { |tar| yield tar }
+    Gem::Package::TarWriter.new(tar_io, &)
     gz_io = StringIO.new
     gz = Zlib::GzipWriter.new(gz_io)
     gz.write(tar_io.string)

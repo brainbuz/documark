@@ -38,11 +38,11 @@ namespace :test do
 
   desc 'Run all tests with coverage'
   task :coverage do
-    original_coverage = ENV['COVERAGE']
+    original_coverage = ENV.fetch('COVERAGE', nil)
     begin
       ENV['COVERAGE'] = '1'
-      Rake::Task[:test].reenable
-      Rake::Task[:test].invoke
+      Rake::Task[:test].reenable # rubocop:disable Documark/RequireStringHashKeys -- Rake task lookup uses symbols
+      Rake::Task[:test].invoke # rubocop:disable Documark/RequireStringHashKeys -- Rake task lookup uses symbols
 
       require 'simplecov'
       SimpleCov.collate Dir['coverage/.resultset*.json'] do

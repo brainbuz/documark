@@ -45,6 +45,9 @@ end
 
 The block receives a `FeatureBuilder` (`f`) with three methods.
 
+`Documark::Plugins.features` returns a hash keyed by feature name. Each feature's
+metadata uses the string keys `'description'` and `'plugin'`.
+
 ### `f.register_directive 'name', form: :either { |args, content, ctx| ... }`
 
 Register a handler for `@( name args )` or `@( name args begin ) ... @( end )`. The same method covers both forms; `content` is the block text (for block form) or `nil` (for single-line form).
@@ -55,12 +58,12 @@ f.register_directive 'myformat', form: :block do |args, content, ctx|
   # args    — raw text between 'myformat' and 'begin )' (stripped, may be '')
   # content — raw text between opener and @( end ), verbatim (no inline processing)
   # ctx     — preprocessor instance: ctx.data, ctx.base_path, ctx._placeholder
-  { content: MyFormat.render(content), mode: :placeholder }
+  { 'content' => MyFormat.render(content), 'mode' => :placeholder }
 end
 
 # Single-line form — content is nil
 f.register_directive 'now', form: :inline do |_args, _content, _ctx|
-  { content: "<time>#{Time.now}</time>", mode: :placeholder }
+  { 'content' => "<time>#{Time.now}</time>", 'mode' => :placeholder }
 end
 ```
 
@@ -75,7 +78,7 @@ f.extends_include type: 'asciidoc', extensions: %w[.adoc .asciidoc] do |content,
   # content — full text of the included file
   # args    — full args from the @( include ... ) directive (path + optional type token)
   # ctx     — preprocessor instance
-  { content: MyConverter.to_html(content), mode: :placeholder }
+  { 'content' => MyConverter.to_html(content), 'mode' => :placeholder }
 end
 ```
 
@@ -100,14 +103,16 @@ end
 
 Directive handlers (`register_directive`) and include-type handlers (`extends_include`) return one of:
 
+Use the string keys `'content'` and `'mode'`; symbol keys are not accepted. Mode values remain symbols.
+
 ```ruby
-{ content: '<some html>', mode: :placeholder }
+{ 'content' => '<some html>', 'mode' => :placeholder }
 ```
 
 The content is wrapped in a placeholder and is invisible to Kramdown. Use this for self-contained HTML fragments that should appear in the output exactly as-is.
 
 ```ruby
-{ content: "some **markdown** text", mode: :passthrough }
+{ 'content' => "some **markdown** text", 'mode' => :passthrough }
 ```
 
 The text is spliced into the markdown line stream at the directive's position, as if it had been typed there. Kramdown processes it. Use this for content that should participate in the surrounding Markdown rendering.
@@ -144,18 +149,18 @@ Documark::Plugins.register('asciidoc', plugin: 'asciidoc',
   description: 'AsciiDoc includes and inline blocks via Asciidoctor') do |f|
 
   f.extends_include type: 'asciidoc', extensions: %w[.adoc .asciidoc] do |content, _args, _ctx|
-    { content: Documark::Plugin::Asciidoc.convert(content), mode: :placeholder }
+    { 'content' => Documark::Plugin::Asciidoc.convert(content), 'mode' => :placeholder }
   end
 
   f.register_directive 'asciidoc' do |_args, content, _ctx|
-    { content: Documark::Plugin::Asciidoc.convert(content), mode: :placeholder }
+    { 'content' => Documark::Plugin::Asciidoc.convert(content), 'mode' => :placeholder }
   end
 end
 
 Documark::Plugins.register('talltable', plugin: 'asciidoc',
   description: 'AsciiDoc block directive for tall/complex tables') do |f|
   f.register_directive 'talltable' do |_args, content, _ctx|
-    { content: Documark::Plugin::Asciidoc.convert(content), mode: :placeholder }
+    { 'content' => Documark::Plugin::Asciidoc.convert(content), 'mode' => :placeholder }
   end
 end
 ```

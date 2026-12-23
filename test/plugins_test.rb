@@ -7,14 +7,25 @@ class PluginsTest < Minitest::Test
   # ─── Feature name validation ────────────────────────────────────────────────
 
   def test_register_feature_accepts_valid_names
-    Documark::Plugins.register_feature('test-valid-1', plugin: 'test')
+    Documark::Plugins.register_feature('test-valid-1', description: 'Test feature', plugin: 'test')
     assert Documark::Plugins.feature?('test-valid-1')
+    assert_equal({ 'description' => 'Test feature', 'plugin' => 'test' },
+                 Documark::Plugins.features['test-valid-1'])
   ensure
-    Documark::Plugins.features.delete('test-valid-1')
+    Documark::Plugins.instance_variable_get(:@features).delete('test-valid-1')
+  end
+
+  def test_reregister_feature_reports_previous_plugin
+    Documark::Plugins.register_feature('test-reregister', plugin: 'first')
+    _out, err = capture_io { Documark::Plugins.register_feature('test-reregister', plugin: 'second') }
+    assert_match(/was 'first', now 'second'/, err)
+    assert_equal 'second', Documark::Plugins.features['test-reregister']['plugin']
+  ensure
+    Documark::Plugins.instance_variable_get(:@features).delete('test-reregister')
   end
 
   def test_register_feature_rejects_invalid_names
-    %w[Bad UPPER 1numeric -leadhyphen has_underscore has.dot has\ space].each do |bad|
+    ['Bad', 'UPPER', '1numeric', '-leadhyphen', 'has_underscore', 'has.dot', 'has space'].each do |bad|
       assert_raises(ArgumentError) do
         Documark::Plugins.register_feature(bad)
       end
@@ -69,7 +80,7 @@ class PluginsTest < Minitest::Test
   def test_directives_register_and_lookup
     Documark::Plugins.register_feature('test-feat', plugin: 'test')
     Documark::Directives.register('test-bd', feature: 'test-feat', kind: :block) do |_a, c, _ctx|
-      { content: c, mode: :placeholder }
+      { 'content' => c, 'mode' => :placeholder }
     end
     assert_includes Documark::Directives.registered, 'test-bd'
     assert_equal 'test-feat', Documark::Directives.feature_for('test-bd')

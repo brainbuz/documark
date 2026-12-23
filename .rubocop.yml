@@ -3,6 +3,7 @@
 # Project conventions: doc/devnotes/style-guide.md
 
 AllCops:
+  SuggestExtensions: false
   NewCops: enable
   TargetRubyVersion: 3.2
   Exclude:
@@ -21,9 +22,46 @@ Style/FrozenStringLiteralComment:
 Style/StringHashKeys:
   Enabled: false
 
+require:
+  - ./lib/rubocop/cop/documark/require_string_hash_keys.rb
+
+Documark/RequireStringHashKeys:
+  Enabled: true
+
 # Choose quotation marks for readability rather than enforcing one style.
 Style/StringLiterals:
   Enabled: false
 
 Style/StringLiteralsInInterpolation:
+  Enabled: false
+
+# Allow cohesive processing and test methods to describe their full behavior.
+Metrics/MethodLength:
+  Max: 40
+
+Metrics/AbcSize:
+  Max: 30
+  Exclude:
+    - '**/test/**/*'
+
+Metrics/CyclomaticComplexity:
+  Max: 10
+
+Metrics/PerceivedComplexity:
+  Enabled: false
+
+Metrics/ClassLength:
+  Exclude:
+    - '**/test/**/*'
+
+Metrics/ModuleLength:
+  Max: 200
+
+Metrics/BlockLength:
+  Exclude:
+    - 'Rakefile'
+    - 'bin/documark'
+    - 'lib/documark/plugins.rb'
+
+Gemspec/DevelopmentDependencies:
   Enabled: false

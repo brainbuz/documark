@@ -6,8 +6,10 @@ require_relative 'runtime'
 require_relative 'tag_processor'
 
 module Documark
+  # Renders documents as HTML pages.
   module RenderHtml
     module_function
+
     extend Documark::Runtime
 
     def compose_html(options, layout, data, html)
@@ -16,7 +18,7 @@ module Documark
     end
 
     def render_page(options, layout, data, body)
-      opts    = (layout || {}).merge("input_path" => options["input"], "data" => data)
+      opts = (layout || {}).merge("input_path" => options["input"], "data" => data)
       opts["base_path"] = options['asset_base'] if options['asset_base']
       prepped = ordie { Documark::TagProcessor.preprocess(body, opts) }
       # Propagate emission flags set by the tag processor back onto the

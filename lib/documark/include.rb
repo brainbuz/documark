@@ -11,7 +11,7 @@ module Documark
   #
   # A converter block has the signature:
   #
-  #   |content, args, ctx| -> { content: String, mode: :placeholder | :passthrough }
+  #   |content, args, ctx| -> { 'content' => String, 'mode' => :placeholder | :passthrough }
   #
   #   content — full text of the included file (String)
   #   args    — raw argument string from @( include args... ) after the
@@ -21,8 +21,8 @@ module Documark
   #
   # Return mode controls how the result is injected:
   #
-#   :placeholder — content is wrapped in a placeholder, invisible to Kramdown
-#   :passthrough — content is spliced into the line stream so Kramdown sees it
+  #   :placeholder — content is wrapped in a placeholder, invisible to Kramdown
+  #   :passthrough — content is spliced into the line stream so Kramdown sees it
   module Include
     NAME_RE = /\A[a-z][a-z0-9-]*\z/
 
@@ -50,13 +50,15 @@ module Documark
       end
 
       key = type.to_s
-      @handlers[key] = { handler: handler, feature: feature && feature.to_s, exts: extensions.map(&:downcase) }
+      @handlers[key] = {
+        'handler' => handler, 'feature' => feature && feature.to_s, 'exts' => extensions.map(&:downcase)
+      }
       extensions.each { |ext| @exts[ext.downcase] = key }
     end
 
     def lookup_type(name)
       entry = @handlers[name.to_s]
-      entry && entry[:handler]
+      entry && entry['handler']
     end
 
     def lookup_by_ext(ext)
@@ -65,12 +67,12 @@ module Documark
 
     def feature_for(name)
       entry = @handlers[name.to_s]
-      entry && entry[:feature]
+      entry && entry['feature']
     end
 
     def exts_for(name)
       entry = @handlers[name.to_s]
-      entry && entry[:exts]
+      entry && entry['exts']
     end
 
     def registered

@@ -8,7 +8,7 @@ require_relative 'test_helper'
 require_relative '../lib/documark/container'
 
 class DocumarkCliTest < Minitest::Test
-  def run_cli(*args, stdin_data: nil)
+  def run_cli(*, stdin_data: nil)
     exe = File.expand_path('../bin/documark', __dir__)
     preload = File.expand_path('support/simplecov_subprocess.rb', __dir__)
 
@@ -19,7 +19,7 @@ class DocumarkCliTest < Minitest::Test
       env['COVERAGE'] = '1'
     end
 
-    Open3.capture3(env, RbConfig.ruby, exe, *args, stdin_data: stdin_data)
+    Open3.capture3(env, RbConfig.ruby, exe, *, stdin_data: stdin_data)
   end
 
   def fixture_path(name)
@@ -71,7 +71,8 @@ class DocumarkCliTest < Minitest::Test
       assert status.success?, stderr
       html = File.read(output_path)
       assert_includes html, '<!doctype html>'
-      assert_includes html, '<h1 id="documark-makes-word-processors-obsolete">DocuMark Makes Word Processors Obsolete!</h1>'
+      assert_includes html,
+                      '<h1 id="documark-makes-word-processors-obsolete">DocuMark Makes Word Processors Obsolete!</h1>'
       assert_includes html, '<title>A Simple DocuMark Document</title>'
     end
   end

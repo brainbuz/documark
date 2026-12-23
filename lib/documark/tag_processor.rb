@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
+# rubocop:disable Metrics/AbcSize -- Directive processing coordinates multiple parsing and rendering steps.
+
 require_relative 'conditionals'
 
 module Documark
+  # Processes Documark tags and directives for rendering.
   module TagProcessor
     # ── Block/semantic/directive tag patterns ──────────────────────────────────
     # Matches a @{ ... } line that is the entire (stripped) line
@@ -10,7 +13,7 @@ module Documark
     # Matches a @[element attrs] line that is the entire (stripped) line
     SEMANTIC_TAG_RE   = /\A@\[([a-zA-Z][a-zA-Z0-9_-]*)([^\]]*)\]\z/
     # Matches a @[/element] closing line
-    SEMANTIC_CLOSE_RE = /\A@\[\/([a-zA-Z][a-zA-Z0-9_-]*)\]\z/
+    SEMANTIC_CLOSE_RE = %r{\A@\[/([a-zA-Z][a-zA-Z0-9_-]*)\]\z}
     # Unified @() directive matcher. Captures:
     #   m[1] — directive name (first word inside parens)
     #   m[2] — raw args string (may be empty); stripped of leading/trailing
@@ -116,7 +119,7 @@ module Documark
 
       parts = []
       parts << %( class="#{classes.join(' ')}") unless classes.empty?
-      parts << %( id="#{id}")                    if id
+      parts << %( id="#{id}") if id
       data_attrs.each { |k, v| parts << %( #{k}="#{v}") }
       parts.join
     end
@@ -175,6 +178,7 @@ module Documark
       # Class augmentation is configured via layout's index.classes.{nav,
       # title, dl, dt, dd} keys; user-supplied classes are appended to the
       # built-in ones.
+      # Keep the index container and its class configuration together.
       def _emit_index
         raise StandardError, "Multiple @(index) directives are not supported" if @index_emitted
 
@@ -195,22 +199,24 @@ module Documark
         @out << _placeholder(%(<h2#{_class_attr(title_class)}>#{title}</h2>)) if title && !title.to_s.strip.empty?
         @out << _placeholder(%(<dl#{_class_attr(dl_class)}>))
 
-        # Group entries by term, then sort case-insensitively. Within a
-        # term, preserve registration order (which corresponds to document
-        # order — first occurrence first).
-        grouped = @index_entries.group_by { |e| e[:term] }
+        _emit_index_entries(dt_class, dd_class)
+
+        @out << _placeholder("</dl>")
+        @out << _placeholder("</nav>")
+      end
+
+      # Group identical terms, sort case-insensitively, and preserve entry order.
+      def _emit_index_entries(dt_class, dd_class)
+        grouped = @index_entries.group_by { |e| e['term'] }
                                 .sort_by   { |term, _| term.downcase }
 
         grouped.each_with_index do |(term, entries), _|
           @out << _placeholder(%(<dt#{_class_attr(dt_class)}>#{term}</dt>))
           links = entries.map do |entry|
-            %(<a href="##{entry[:id]}"></a>)
+            %(<a href="##{entry['id']}"></a>)
           end.join(", ")
           @out << _placeholder(%(<dd#{_class_attr(dd_class)}>#{links}</dd>))
         end
-
-        @out << _placeholder("</dl>")
-        @out << _placeholder("</nav>")
       end
 
       # Register an index entry and return the anchor placeholder HTML.
@@ -225,7 +231,7 @@ module Documark
         # produce "ix--N" (the doubled hyphen would be rejected by the
         # placeholder validator since '--' is illegal inside HTML comments).
         id = slug.empty? ? "ix-#{@index_counter}" : "ix-#{slug}-#{@index_counter}"
-        @index_entries << { term: term, id: id }
+        @index_entries << { 'term' => term, 'id' => id }
         _placeholder(%(<a id="#{id}">#{wrapped_text}</a>))
       end
 
@@ -258,6 +264,8 @@ module Documark
     # not intended for external use. They aren't marked private because
     # nothing about calling them from outside would corrupt state, and the
     # _ prefix is sufficient signal to readers.
+    # The document walk and its shared state belong together.
+    # rubocop:disable-next Metrics/ClassLength
     class Preprocessor
       include DirectiveMixin
 
@@ -286,7 +294,7 @@ module Documark
       end
 
       # Look up handler in Directives, collect content for block forms,
-      # invoke, and apply the returned {content:, mode:}. Returns the new
+      # invoke, and apply the returned content and mode. Returns the new
       # line index for the run loop to continue from.
       def _dispatch_directive(name, args, is_block, current_pos)
         handler = Documark::Directives.lookup(name)
@@ -314,7 +322,7 @@ module Documark
           # re-walked so nested directives inside it resolve. Splicing (as for
           # the inline form) would leave the original opener/end in the stream.
           if _passthrough?(result)
-            content = (result[:content] || result['content']).to_s
+            content = result['content'].to_s
             @lines[current_pos...next_pos] = content.lines(chomp: true)
             return current_pos
           end
@@ -329,25 +337,29 @@ module Documark
 
       # True when a handler result requests passthrough splicing.
       def _passthrough?(result)
-        result.is_a?(Hash) && (result[:mode] || result['mode']) == :passthrough
+        result.is_a?(Hash) && result['mode'] == :passthrough
       end
 
       # Apply a handler's return value. nil = handler did its own work.
-      # Otherwise expect { content:, mode: } and either wrap in a placeholder
+      # Otherwise expect a hash with 'content' and 'mode' keys and either wrap in a placeholder
       # or splice the content into the line stream.
       def _apply_handler_result(result, current_pos)
         return if result.nil?
-        raise StandardError, "directive handler must return nil or a Hash with :content and :mode" unless result.is_a?(Hash)
+        unless result.is_a?(Hash)
+          raise StandardError,
+                "directive handler must return nil or a Hash with :content and :mode"
+        end
 
-        content = result[:content] || result['content']
-        mode = result[:mode] || result['mode']
+        content = result['content']
+        mode = result['mode']
         case mode
         when :placeholder
           @out << _placeholder(content.to_s.strip)
         when :passthrough
           splice_lines(current_pos, content.to_s)
         else
-          raise StandardError, "directive handler returned unknown mode #{mode.inspect} — expected :placeholder or :passthrough"
+          raise StandardError,
+                "directive handler returned unknown mode #{mode.inspect} — expected :placeholder or :passthrough"
         end
       end
 
@@ -357,6 +369,7 @@ module Documark
       # placeholders around the content lines, calling _inline on each
       # content line so inline forms inside the block still get processed.
       # Returns the new index (one past the matched close, or end-of-input).
+      # Both block modes share placeholder and position handling.
       def _scan_block(start_index:, open_html:, close_html:, close_detector:)
         open_ph  = _placeholder(open_html)
         close_ph = _placeholder(close_html)
@@ -378,11 +391,7 @@ module Documark
             @out << _inline(@lines[i])
             i += 1
           end
-          # End of input without finding the close: emit close anyway and
-          # return. (Matches existing behavior — unterminated blocks still
-          # produce a closing placeholder.)
-          @out << close_ph
-          i
+          # Unterminated blocks still produce a closing placeholder.
         else
           # Single-block mode: consume up to the next blank line.
           while i < @lines.length && !@lines[i].strip.empty?
@@ -390,9 +399,9 @@ module Documark
             i += 1
           end
           @out << ""
-          @out << close_ph
-          i
         end
+        @out << close_ph
+        i
       end
 
       # Collect raw lines from after start_index until the MATCHING @( end ),
@@ -437,66 +446,68 @@ module Documark
         # Protect \@ escape sequences before any tag matching.
         result = line.gsub('\\@', ESCAPE_SENTINEL)
 
-        if result.include?('@{')
-          # @{ .cls } phrase @{}   → span around phrase (explicit close)
-          result = _wrap_inline(
-            result,
-            /@\{([^}]+)\}(.*?)@\{\}/,
-            open_html_for: ->(_m, attr_str) { "<span#{TagProcessor.build_attrs(attr_str)}>" },
-            close_html:    "</span>",
-            content_for:   ->(m) { m[2].strip }
-          )
+        result = _inline_spans(result) if result.include?('@{')
 
-          # @{ .cls } word         → span around the next word (no close)
-          result = _wrap_inline(
-            result,
-            /@\{([^}]+)\}\s*(\S+)/,
-            open_html_for: ->(_m, attr_str) { "<span#{TagProcessor.build_attrs(attr_str)}>" },
-            close_html:    "</span>",
-            content_for:   ->(m) { m[2] }
-          )
-        end
+        result = _inline_elements(result) if result.include?('@<')
 
-        if result.include?('@<')
-          # @<el attrs> phrase @</el>  → element around phrase (explicit close)
-          result = _wrap_inline(
-            result,
-            /@<([a-zA-Z][a-zA-Z0-9_-]*)([^>]*)>(.*?)@<\/\1>/,
-            open_html_for: ->(m, _attr_str) { "<#{m[1]}#{TagProcessor.build_attrs(m[2])}>" },
-            close_html_for: ->(m) { "</#{m[1]}>" },
-            content_for:    ->(m) { m[3].strip }
-          )
-
-          # @<el attrs> word           → element around the next word (no close)
-          result = _wrap_inline(
-            result,
-            /@<([a-zA-Z][a-zA-Z0-9_-]*)([^>]*)>\s*(\S+)/,
-            open_html_for: ->(m, _attr_str) { "<#{m[1]}#{TagProcessor.build_attrs(m[2])}>" },
-            close_html_for: ->(m) { "</#{m[1]}>" },
-            content_for:    ->(m) { m[3] }
-          )
-        end
-
-        if result.include?('@#') || result.include?('@(#')
-          # Full form @(# term) — empty anchor at this point with the term
-          # registered. Never wraps. Run before the shorthand so the @#
-          # inside @(# ... ) isn't consumed by the shorthand regex below.
-          result = result.gsub(INDEX_FULL_RE) do
-            term = Regexp.last_match(1).strip
-            _emit_index_entry(term)
-          end
-
-          # Shorthand @# word — wraps the word; word IS the term. Word
-          # is letters-only by INDEX_SHORTHAND_RE, so trailing punctuation
-          # stays in the surrounding prose unwrapped.
-          result = result.gsub(INDEX_SHORTHAND_RE) do
-            word = Regexp.last_match(1)
-            _emit_index_entry(word, word)
-          end
-        end
+        result = _inline_index_entries(result) if result.include?('@#') || result.include?('@(#')
 
         # Restore escaped @-sigils (backslash consumed, bare @ remains).
         result.gsub(ESCAPE_SENTINEL, '@')
+      end
+
+      def _inline_spans(result)
+        # @{ .cls } phrase @{}   → span around phrase (explicit close)
+        result = _wrap_inline(
+          result,
+          /@\{([^}]+)\}(.*?)@\{\}/,
+          open_html_for: ->(_m, attr_str) { "<span#{TagProcessor.build_attrs(attr_str)}>" },
+          close_html: "</span>",
+          content_for: ->(m) { m[2].strip }
+        )
+
+        # @{ .cls } word         → span around the next word (no close)
+        _wrap_inline(
+          result,
+          /@\{([^}]+)\}\s*(\S+)/,
+          open_html_for: ->(_m, attr_str) { "<span#{TagProcessor.build_attrs(attr_str)}>" },
+          close_html: "</span>",
+          content_for: ->(m) { m[2] }
+        )
+      end
+
+      def _inline_elements(result)
+        # @<el attrs> phrase @</el>  → element around phrase (explicit close)
+        result = _wrap_inline(
+          result,
+          %r{@<([a-zA-Z][a-zA-Z0-9_-]*)([^>]*)>(.*?)@</\1>},
+          open_html_for: ->(m, _attr_str) { "<#{m[1]}#{TagProcessor.build_attrs(m[2])}>" },
+          close_html_for: ->(m) { "</#{m[1]}>" },
+          content_for: ->(m) { m[3].strip }
+        )
+
+        # @<el attrs> word           → element around the next word (no close)
+        _wrap_inline(
+          result,
+          /@<([a-zA-Z][a-zA-Z0-9_-]*)([^>]*)>\s*(\S+)/,
+          open_html_for: ->(m, _attr_str) { "<#{m[1]}#{TagProcessor.build_attrs(m[2])}>" },
+          close_html_for: ->(m) { "</#{m[1]}>" },
+          content_for: ->(m) { m[3] }
+        )
+      end
+
+      def _inline_index_entries(text)
+        # Process the full form first so the shorthand cannot consume it.
+        text = text.gsub(INDEX_FULL_RE) do
+          term = Regexp.last_match(1).strip
+          _emit_index_entry(term)
+        end
+
+        # Shorthand wraps the word and leaves trailing punctuation outside.
+        text.gsub(INDEX_SHORTHAND_RE) do
+          word = Regexp.last_match(1)
+          _emit_index_entry(word, word)
+        end
       end
 
       # Apply a single inline-form regex sweep, wrapping each match in
@@ -505,6 +516,7 @@ module Documark
       #
       # Either close_html (literal) or close_html_for (callable) must be
       # supplied; close_html_for takes precedence when given.
+      # rubocop:disable-next Metrics/ParameterLists
       def _wrap_inline(text, regex, open_html_for:, content_for:, close_html: nil, close_html_for: nil)
         text.gsub(regex) do
           m         = Regexp.last_match
@@ -518,6 +530,8 @@ module Documark
       # Single walk through the document. Block-level constructs (@(), @{},
       # @[]) are detected here; their content lines are passed through the
       # inline processor _inline so @<> and inline @{} spans get handled.
+      # The ordered dispatch keeps tag precedence visible in one place.
+      # rubocop:disable-next Metrics/CyclomaticComplexity
       def run
         i = 0
         while i < @lines.length
@@ -545,18 +559,18 @@ module Documark
           elsif (m = line.match(BLOCK_TAG_RE))
             attrs = TagProcessor.build_attrs(m[1])
             i = _scan_block(
-              start_index:    i,
-              open_html:      "<div#{attrs}>",
-              close_html:     "</div>",
+              start_index: i,
+              open_html: "<div#{attrs}>",
+              close_html: "</div>",
               close_detector: ->(stripped) { (cm = stripped.match(BLOCK_TAG_RE)) && cm[1].strip.empty? }
             )
           elsif (m = line.match(SEMANTIC_TAG_RE))
             element = m[1]
             attrs   = TagProcessor.build_attrs(m[2])
             i = _scan_block(
-              start_index:    i,
-              open_html:      "<#{element}#{attrs}>",
-              close_html:     "</#{element}>",
+              start_index: i,
+              open_html: "<#{element}#{attrs}>",
+              close_html: "</#{element}>",
               close_detector: ->(stripped) { (cm = stripped.match(SEMANTIC_CLOSE_RE)) && cm[1] == element }
             )
           else
@@ -570,3 +584,5 @@ module Documark
     end
   end
 end
+
+# rubocop:enable Metrics/AbcSize

@@ -19,12 +19,15 @@ require_relative '../lib/documark/render_pdf'
 require_relative '../lib/documark/plugins'
 require_relative '../lib/documark/container'
 
+# The CLI exposes these helpers to its top-level action methods.
+# rubocop:disable Style/MixinUsage
 extend Documark::Runtime
 extend Documark::Parser
 extend Documark::Config
 extend Documark::ExportClean
 extend Documark::RenderHtml
 extend Documark::RenderPdf
+# rubocop:enable Style/MixinUsage
 
 Documark::Targets.register('html',     feature: 'html')     { |ctx| write_page(ctx['output'], ctx['page']) }
 Documark::Targets.register('pdf',      feature: 'pdf')      { |ctx| render_pdf(ctx['page'], ctx['output'], ctx['layout'], ctx['base_url']) }
@@ -39,7 +42,7 @@ DEFAULT_RUNTIME_CONFIG = {
 def parse_defines(list)
   Array(list).each_with_object({}) do |item, acc|
     key, sep, value = item.to_s.partition('=')
-    acc[key] = sep.empty? ? true : value
+    acc[key] = sep.empty? || value
   end
 end
 
@@ -68,17 +71,19 @@ def require_options!(config, keys, action_name)
   end
 end
 
+# Coordinates document loading, feature checks, and rendering.
+# rubocop:disable-next Metrics/AbcSize
 def process_action(config)
   require_options!(config, %w[input output target], 'process')
 
   ordie { Documark::Plugins.require_features!([config['target']], source: '--target') }
 
-  document = read_document(config['input'])
+  document = ordie { read_document(config['input']) }
   header = document['header']
   doc = document['doc']
   data = document['data']
   data = data.merge(parse_defines(Array(config['define'])))
-  resolved_layout = read_layout(doc, config)
+  resolved_layout = ordie { read_layout(doc, config) }
   layout = resolved_layout['layout']
   layout_assets = resolved_layout['assets']
 
@@ -87,30 +92,9 @@ def process_action(config)
 
   layout['container_class'] = '' if %w[pdf epub].include?(config['target'])
 
-  if config["verbose"]
-    puts "--- Header ---"
-    pp header
-    puts "--- Front Matter (#{doc["body"].bytesize} body bytes) ---"
-    pp data
-    puts "--- Config ---"
-    pp config
-    puts "--- Features ---"
-    Documark::Plugins.features.each do |name, meta|
-      parts = []
-      if (exts = Documark::Include.exts_for(name))
-        parts << "include-type '#{name}'#{exts.empty? ? '' : " (#{exts.join(', ')})"}"
-      end
-      if Documark::Directives.lookup(name)
-        kind = Documark::Directives.kind_for(name)
-        parts << "directive '#{name}' (#{kind})"
-      end
-      parts << "target '#{name}'" if Documark::Targets.lookup(name)
-      origin = meta[:plugin] || 'unknown'
-      puts "  '#{name}' [#{origin}]#{parts.empty? ? '' : " — #{parts.join(', ')}"}"
-    end
-  end
+  print_verbose_process_info(config, header, doc, data) if config["verbose"]
 
-  target       = config['target']
+  target = config['target']
   tmp_asset_dir = extract_assets_for_render(config, doc, layout_assets, target)
 
   begin
@@ -123,6 +107,29 @@ def process_action(config)
     ordie { handler.call(ctx) }
   ensure
     FileUtils.remove_entry(tmp_asset_dir) if tmp_asset_dir && File.directory?(tmp_asset_dir)
+  end
+end
+
+def print_verbose_process_info(config, header, doc, data)
+  puts "--- Header ---"
+  pp header
+  puts "--- Front Matter (#{doc["body"].bytesize} body bytes) ---"
+  pp data
+  puts "--- Config ---"
+  pp config
+  puts "--- Features ---"
+  Documark::Plugins.features.each do |name, meta|
+    parts = []
+    if (exts = Documark::Include.exts_for(name))
+      parts << "include-type '#{name}'#{" (#{exts.join(', ')})" unless exts.empty?}"
+    end
+    if Documark::Directives.lookup(name)
+      kind = Documark::Directives.kind_for(name)
+      parts << "directive '#{name}' (#{kind})"
+    end
+    parts << "target '#{name}'" if Documark::Targets.lookup(name)
+    origin = meta['plugin'] || 'unknown'
+    puts "  '#{name}' [#{origin}]#{" — #{parts.join(', ')}" unless parts.empty?}"
   end
 end
 
@@ -224,7 +231,7 @@ begin
     o.string  '-c', '--config',  'Config file path'
     o.bool    '-d', '--debug',   'Show full stack traces on errors'
     o.array   '--define', 'Set data key (key=value or bare key), repeatable; overrides document data'
-    o.on      '-h', '--help',    'Show this message' do
+    o.on      '-h', '--help', 'Show this message' do
       puts o
       exit
     end

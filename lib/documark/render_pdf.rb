@@ -6,13 +6,15 @@ require 'hexapdf'
 require_relative 'runtime'
 
 module Documark
+  # Renders HTML pages as PDF documents.
   module RenderPdf
     module_function
+
     extend Documark::Runtime
 
     # Default WeasyPrint CSS for TOC page numbers. Injected unless the layout
     # sets toc.style: css (meaning the layout stylesheet handles it itself).
-    DEFAULT_TOC_PRINT_CSS = <<~CSS.freeze
+    DEFAULT_TOC_PRINT_CSS = <<~CSS
       ul#markdown-toc a::after {
         content: leader(dotted) " " target-counter(attr(href url), page);
       }
@@ -20,7 +22,7 @@ module Documark
 
     # Default WeasyPrint CSS for index page numbers. Injected unless the layout
     # sets index.style: css.
-    DEFAULT_INDEX_PRINT_CSS = <<~CSS.freeze
+    DEFAULT_INDEX_PRINT_CSS = <<~CSS
       nav#index dd a::after {
         content: target-counter(attr(href url), page);
       }
@@ -34,8 +36,8 @@ module Documark
       index_opts = layout.is_a?(Hash) ? (layout['index'] || {}) : {}
 
       css = +""
-      css << DEFAULT_TOC_PRINT_CSS   unless toc_opts['style']   == 'css'
-      css << DEFAULT_INDEX_PRINT_CSS unless index_opts['style']  == 'css'
+      css << DEFAULT_TOC_PRINT_CSS   unless toc_opts['style'] == 'css'
+      css << DEFAULT_INDEX_PRINT_CSS unless index_opts['style'] == 'css'
 
       css.empty? ? "" : "\n<style>@media print {\n#{css}}</style>"
     end
@@ -66,10 +68,10 @@ module Documark
       anchor_pages = _read_anchor_pages(pdf_path)
       return page if anchor_pages.empty?
 
-      page.gsub(/<dd\b[^>]*>(.*?)<\/dd>/m) do |dd|
+      page.gsub(%r{<dd\b[^>]*>(.*?)</dd>}m) do |dd|
         body  = Regexp.last_match(1)
         last  = nil
-        kept  = body.scan(/<a\s+href="#(ix-[^"]+)"[^>]*>\s*<\/a>/).filter_map do |(id)|
+        kept  = body.scan(%r{<a\s+href="#(ix-[^"]+)"[^>]*>\s*</a>}).filter_map do |(id)|
           pg = anchor_pages[id]
           next nil if pg.nil? || pg == last
 
@@ -84,6 +86,7 @@ module Documark
     # an install-friendly message if not found; otherwise returns silently.
     def _require_weasyprint!
       system('weasyprint --version', out: File::NULL, err: File::NULL)
+      # rubocop:disable-next Style/SpecialGlobalVars
       return if $?.success?
 
       raise StandardError,

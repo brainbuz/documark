@@ -6,7 +6,7 @@ require_relative 'runtime'
 require 'shellwords'
 
 module Documark
-
+  # Default content used when creating configuration and template files.
   module ConfigTemplateData
     module_function
 
@@ -20,8 +20,10 @@ module Documark
     end
   end
 
+  # Loads configuration and creates configuration and template files.
   module Config
     module_function
+
     extend Documark::Runtime
 
     DEFAULT_CONFIG_LOCATIONS = ['~/.documark/documark.conf', '~/.documark.conf'].freeze
@@ -55,13 +57,14 @@ module Documark
         content = File.read(path)
         config = Psych.safe_load(content, aliases: false) || {}
         raise StandardError, 'Config file must be a mapping' unless config.is_a?(Hash)
+
         config = config.transform_keys(&:to_s)
         config['default_layout'] = File.expand_path(config['default_layout']) if config['default_layout']
         config
       end
     end
 
-    def template_new(config, options)
+    def template_new(config, _options)
       template_folder = config['template_folder'] || '~/Templates/'
       template_path = prompt_template_path(template_folder)
 
@@ -80,9 +83,7 @@ module Documark
         FileUtils.cp(source_path, dest_path)
       end
 
-      if prompt_yes_no("Edit #{File.basename(dest_path)} now?", default: true)
-        launch_editor(dest_path)
-      end
+      launch_editor(dest_path) if prompt_yes_no("Edit #{File.basename(dest_path)} now?", default: true)
 
       dest_path
     end
@@ -93,6 +94,7 @@ module Documark
       input = answer.to_s.strip
 
       return suggested_path if input.empty?
+
       input
     end
 
@@ -127,6 +129,7 @@ module Documark
       input
     end
 
+    # rubocop:disable-next Naming/PredicateMethod
     def ensure_parent_directory(path)
       directory = File.dirname(path)
       return true if Dir.exist?(directory)
@@ -186,6 +189,5 @@ module Documark
         puts 'Please answer y or n.'
       end
     end
-
   end
 end
